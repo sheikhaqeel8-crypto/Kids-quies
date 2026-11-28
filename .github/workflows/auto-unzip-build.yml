@@ -9,6 +9,10 @@ jobs:
   unzip-and-build:
     runs-on: ubuntu-latest
 
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -22,7 +26,6 @@ jobs:
             echo "Found ZIP archive: $ZIP_FILE"
             mkdir -p extracted_app
             unzip -o "$ZIP_FILE" -d extracted_app
-            # Handle if zip has a single top-level folder or direct files
             TOP_DIR=$(find extracted_app -mindepth 1 -maxdepth 1 -type d)
             FILE_COUNT=$(find extracted_app -mindepth 1 -maxdepth 1 | wc -l)
             if [ "$FILE_COUNT" -eq 1 ] && [ -n "$TOP_DIR" ]; then
@@ -45,8 +48,11 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Verify Existing Android SDK & Accept Licenses
+        run: |
+          echo "Using SDK at: $ANDROID_HOME"
+          ls -la "$ANDROID_HOME/platforms" || true
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
 
       - name: Install Dependencies
         run: npm install
