@@ -1,4 +1,4 @@
-// Worker version 4: finds the Gemini key even if its name was mistyped or pasted in the name field.
+// Worker version 5: falls back to newer Gemini models when one is retired.
 // Quiz Camera backend: a free Cloudflare Worker that asks Google Gemini (free tier) to write the quiz.
 // Secrets (set in the Cloudflare dashboard, never in the app):
 //   GEMINI_API_KEY  required, a free key from https://aistudio.google.com/apikey
@@ -49,15 +49,21 @@ export default {
       "If the photo has no readable text, return an empty questions list. " +
       'Reply with only JSON: {"title":"topic of the page","questions":[{"q":"...","options":["..","..","..",".."],"answer":0,"why":"..."}]} where answer is the 0-based index of the correct option.';
 
-    const model = env.GEMINI_MODEL || "gemini-2.5-flash";
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "x-goog-api-key": apiKey, "content-type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: image } }] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.7 },
-      }),
+    // Models are retired from time to time: try the configured one first, then fall back if Google says it is gone.
+    const models = [env.GEMINI_MODEL, "gemini-3.8-flash", "gemini-flash-latest"].filter(Boolean);
+    const body = JSON.stringify({
+      contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: image } }] }],
+      generationConfig: { responseMimeType: "application/json", temperature: 0.7 },
     });
+    let r;
+    for (const model of models) {
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "x-goog-api-key": apiKey, "content-type": "application/json" },
+        body,
+      });
+      if (r.status !== 404) break;
+    }
     if (r.status === 429) return reply({ error: "rate_limited" }, 429);
     if (!r.ok) {
       let msg = "";
