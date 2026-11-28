@@ -575,7 +575,7 @@ p { margin: 0; }
     try {
       res = await fetch(QC.apiUrl, {
         method: "POST", signal: signal,
-        headers: { "Content-Type": "application/json", "apikey": QC.anonKey || "", "Authorization": "Bearer " + (QC.anonKey || "") },
+        headers: { "Content-Type": "application/json", "x-app-key": QC.appKey || "" },
         body: JSON.stringify({ image: image, language: lang, count: prefs.n, level: prefs.level, difficulty: prefs.diff })
       });
     } catch (e) { throw { code: signal && signal.aborted ? "cancelled" : "upstream_error" }; }
