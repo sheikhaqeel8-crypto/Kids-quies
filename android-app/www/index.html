@@ -578,10 +578,10 @@ p { margin: 0; }
         headers: { "Content-Type": "application/json", "x-app-key": QC.appKey || "" },
         body: JSON.stringify({ image: image, language: lang, count: prefs.n, level: prefs.level, difficulty: prefs.diff })
       });
-    } catch (e) { throw { code: signal && signal.aborted ? "cancelled" : "upstream_error" }; }
+    } catch (e) { throw { code: signal && signal.aborted ? "cancelled" : "upstream_error", detail: "network: " + (e && e.message) }; }
     if (res.status === 429) throw { code: "rate_limited" };
     if (res.status === 400 || res.status === 413) throw { code: "image_rejected" };
-    if (!res.ok) throw { code: "upstream_error" };
+    if (!res.ok) { var eb = {}; try { eb = await res.json(); } catch (e) {} throw { code: "upstream_error", detail: res.status + " " + (eb.error || "") + (eb.detail ? " " + eb.detail : "") }; }
     try { return await res.json(); } catch (e) { throw { code: "invalid_json" }; }
   }
   var l0 = store("qc-lang"); lang = l0 === "ur" ? "ur" : "en"; applyLang();
@@ -607,7 +607,7 @@ p { margin: 0; }
     } catch (e) {
       if (e && e.code === "cancelled") return;
       var m = { not_granted: L.eNo, rate_limited: L.eRate, image_rejected: L.eImg, invalid_json: L.eJson };
-      fail(m[e && e.code] || L.eGen);
+      fail((m[e && e.code] || L.eGen) + (e && e.detail ? " [" + e.detail + "]" : ""));
     }
   }
   $("btnStop").onclick = function () { if (ctl) ctl.abort(); stopSteps(); show("home"); };

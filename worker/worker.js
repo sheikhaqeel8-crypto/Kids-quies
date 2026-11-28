@@ -49,7 +49,11 @@ export default {
       }),
     });
     if (r.status === 429) return reply({ error: "rate_limited" }, 429);
-    if (!r.ok) return reply({ error: "upstream_error" }, 502);
+    if (!r.ok) {
+      let msg = "";
+      try { msg = ((await r.json()).error || {}).message || ""; } catch { /* ignore */ }
+      return reply({ error: "upstream_error", detail: `gemini ${r.status} ${msg}`.slice(0, 240) }, 502);
+    }
 
     const data = await r.json();
     const text = ((data.candidates || [])[0]?.content?.parts || []).map((p) => p.text || "").join("");
