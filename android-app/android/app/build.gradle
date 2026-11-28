@@ -7,8 +7,10 @@ android {
         applicationId "com.kidsquiz.quizcamera"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // CI passes the run number so every build is newer than the one before it
+        def run = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+        versionCode run
+        versionName "1.0.${run}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +18,22 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // One fixed signing key for every build, so a new APK installs over the old app
+    // without uninstalling it first.
+    signingConfigs {
+        quizcamera {
+            storeFile file("quizcamera.keystore")
+            storePassword "quizcamera"
+            keyAlias "quizcamera"
+            keyPassword "quizcamera"
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig signingConfigs.quizcamera
+        }
         release {
+            signingConfig signingConfigs.quizcamera
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

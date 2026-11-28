@@ -25,12 +25,16 @@ jobs:
           java-version: "17"
       - run: npm ci
       - run: npx cap sync android
-      - name: Build debug APK
+      - name: Build signed release APK
         working-directory: android-app/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
+      - name: Name the APK
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-release.apk out/QuizCamera.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Quiz-Camera-APK
-          path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
+          name: QuizCamera-APK
+          path: android-app/out/QuizCamera.apk
