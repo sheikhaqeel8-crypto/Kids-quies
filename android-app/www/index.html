@@ -292,6 +292,7 @@ p { margin: 0; }
       <button class="btn btn-main" id="btnNew" style="font-size:18px" data-i18n="newPage"></button>
     </div>
     <div class="review" id="review"></div>
+    <p class="muted" id="resMeta" style="font-size:12px" dir="ltr"></p>
   </section>
 </main>
 
@@ -563,10 +564,10 @@ p { margin: 0; }
   function nativeCamera() { return window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.Camera; }
   function b64ToBlob(b64, type) { var bin = atob(b64), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: type }); }
   async function toJpegBase64(file) {
-    var bmp = await createImageBitmap(file), k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
+    var bmp = await createImageBitmap(file), k = Math.min(1, 1100 / Math.max(bmp.width, bmp.height));
     var c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
     c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
-    return c.toDataURL("image/jpeg", 0.82).split(",")[1];
+    return c.toDataURL("image/jpeg", 0.75).split(",")[1];
   }
   async function callApi(file, signal) {
     var image;
@@ -611,7 +612,7 @@ p { margin: 0; }
       var data = await callApi(file, ctl.signal);
       var qs = clean(data);
       if (!qs.length) return fail(L.eNoText);
-      stopSteps(); start({ title: (data && data.title) || L.myPage, questions: qs });
+      stopSteps(); start({ title: (data && data.title) || L.myPage, questions: qs, meta: data && data.meta });
     } catch (e) {
       if (e && e.code === "cancelled") return;
       var m = { not_granted: L.eNo, rate_limited: L.eRate, image_rejected: L.eImg, invalid_json: L.eJson, timeout: L.eSlow };
@@ -638,7 +639,7 @@ p { margin: 0; }
       var idx = shuffle(q.options.map(function (_, i) { return i; }));
       return { q: q.q, options: idx.map(function (i) { return q.options[i]; }), answer: idx.indexOf(q.answer), why: q.why };
     });
-    S.i = 0; S.score = 0; S.pts = 0; S.streak = 0; S.wrong = []; S.title = quiz.title;
+    S.i = 0; S.score = 0; S.pts = 0; S.streak = 0; S.wrong = []; S.title = quiz.title; S.meta = quiz.meta || null;
     show("quiz"); render(); SFX.ready();
   }
   function render() {
@@ -714,6 +715,7 @@ p { margin: 0; }
         rv.appendChild(d);
       });
     }
+    $("resMeta").textContent = S.meta ? "Made by " + S.meta.model + " in " + S.meta.seconds + " s" : "";
     var prev = parseInt(store("qc-best") || "0", 10);
     if (S.pts > prev) store("qc-best", String(S.pts));
     showBest();

@@ -1,4 +1,4 @@
-// Worker version 8: tries the next model when one is too slow, and reports what happened.
+// Worker version 9: reports which model answered and how long it took.
 // Quiz Camera backend: a free Cloudflare Worker that asks Google Gemini (free tier) to write the quiz.
 // Secrets (set in the Cloudflare dashboard, never in the app):
 //   GEMINI_API_KEY  required, a free key from https://aistudio.google.com/apikey
@@ -61,6 +61,7 @@ export default {
     const t0 = Date.now();
     const trail = [];
     let r = null;
+    let usedModel = "";
     attempts: for (const model of models) {
       for (const fast of [true, false]) {
         const left = 60000 - (Date.now() - t0);
@@ -79,7 +80,7 @@ export default {
         }
         if (res.status === 404 || res.status >= 500) { trail.push(`${model}: ${res.status}`); r = res; continue attempts; }
         r = res;
-        if (res.status !== 400) break attempts; // success or a real error
+        if (res.status !== 400) { usedModel = model; break attempts; } // success or a real error
         trail.push(`${model}${fast ? " (fast)" : ""}: 400`); // maybe the thinking setting is not accepted: retry without it
       }
     }
@@ -94,6 +95,6 @@ export default {
     const data = await r.json();
     const text = ((data.candidates || [])[0]?.content?.parts || []).map((p) => p.text || "").join("");
     const m = text.match(/\{[\s\S]*\}/);
-    try { return reply(JSON.parse(m ? m[0] : text)); } catch { return reply({ error: "bad_model_output" }, 502); }
+    try { return reply({ ...JSON.parse(m ? m[0] : text), meta: { model: usedModel, seconds: Math.round((Date.now() - t0) / 100) / 10, tried: trail.length } }); } catch { return reply({ error: "bad_model_output" }, 502); }
   },
 };
