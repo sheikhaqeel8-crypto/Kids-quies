@@ -1,0 +1,5 @@
+# Lets Cloudflare Workers Builds deploy the backend from the repository root.
+# The worker code lives in worker/worker.js. Secrets (GEMINI_API_KEY, APP_KEY) are set in the Cloudflare dashboard.
+name = "quiz-camera-api"
+main = "worker/worker.js"
+compatibility_date = "2025-01-01"
