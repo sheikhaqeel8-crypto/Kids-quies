@@ -48,6 +48,11 @@ html[lang="ur"] .qtext { font-size: 20px; }
 .lang button[aria-pressed="true"] { background: var(--sky); color: #fff; }
 :root[data-theme="dark"] .lang button[aria-pressed="true"] { color: #06222f; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lang button[aria-pressed="true"] { color: #06222f; } }
+.snd { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 2px solid var(--line); background: var(--card); display: grid; place-items: center; }
+.snd svg { width: 20px; height: 20px; }
+.snd[aria-pressed="true"] .off, .snd[aria-pressed="false"] .on { display: none; }
+.snd[aria-pressed="false"] { color: var(--ink-soft); }
+.bar-r { display: flex; align-items: center; gap: 8px; }
 [dir="rtl"] .page { border-radius: 18px 6px 6px 18px; box-shadow: inset -8px 0 0 -4px var(--line); }
 html, body { min-height: 100%; }
 body {
@@ -176,9 +181,12 @@ p { margin: 0; }
         <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="7" width="26" height="19" rx="5" fill="var(--brand)"/><rect x="11" y="4" width="10" height="5" rx="2" fill="var(--brand)"/><circle cx="16" cy="16.5" r="6" fill="var(--card)"/><circle cx="16" cy="16.5" r="3.4" fill="var(--sky)"/></svg>
         Quiz Camera
       </div>
+      <div class="bar-r">
+      <button class="snd" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 8.5a5 5 0 010 7"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
       <div class="lang" role="group" aria-label="Language">
         <button id="lgEn" aria-pressed="true" lang="en" dir="ltr">English</button>
         <button id="lgUr" aria-pressed="false" lang="ur" dir="rtl">اردو</button>
+      </div>
       </div>
     </div>
 
@@ -252,6 +260,7 @@ p { margin: 0; }
     <div class="qtop">
       <button class="x" id="btnQuit" aria-label="Quit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       <div class="prog" role="progressbar"><i id="progBar"></i></div>
+      <button class="snd" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 8.5a5 5 0 010 7"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
       <span class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.7 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z" fill="var(--sun)"/></svg><span id="pts">0</span></span>
     </div>
     <div class="qcard">
@@ -308,7 +317,7 @@ p { margin: 0; }
       eNoText: "I could not find readable text in this photo. Hold the page flat, use good light and try again.",
       eNo: "Permission to make questions was not given. Allow it and try again.", eRate: "Too many tries in a short time. Please wait a little and try again.",
       eImg: "This photo could not be opened. Choose a different photo.", eJson: "The questions did not come out right. Please try once more.", eGen: "Something went wrong. Please try once more.",
-      langName: "English", level: "Class ", diffs: { easy: "easy", medium: "medium", hard: "hard" }
+      sndOn: "Sound on", sndOff: "Sound off", langName: "English", level: "Class ", diffs: { easy: "easy", medium: "medium", hard: "hard" }
     },
     ur: {
       heroH: "کتاب کا صفحہ دکھاؤ، کوئز کھیلو!", heroP: "تصویر کھینچو اور میں سوال بنا دوں گا۔",
@@ -331,7 +340,7 @@ p { margin: 0; }
       eNoText: "اس تصویر میں پڑھنے کے قابل متن نہیں ملا۔ صفحہ سیدھا رکھ کر، روشنی میں دوبارہ تصویر لیں۔",
       eNo: "سوال بنانے کی اجازت نہیں ملی۔ اجازت دے کر دوبارہ کوشش کریں۔", eRate: "تھوڑی دیر میں بہت زیادہ کوششیں ہو گئیں۔ کچھ دیر بعد پھر کریں۔",
       eImg: "یہ تصویر کھل نہیں سکی۔ کوئی اور تصویر چنیں۔", eJson: "سوال ٹھیک سے نہیں بن پائے۔ ایک بار پھر کوشش کریں۔", eGen: "کچھ گڑبڑ ہو گئی۔ ایک بار پھر کوشش کریں۔",
-      langName: "Urdu (اردو, written in Urdu script)", level: "Class ", diffs: { easy: "easy", medium: "medium", hard: "hard" }
+      sndOn: "آواز چالو", sndOff: "آواز بند", langName: "Urdu (اردو, written in Urdu script)", level: "Class ", diffs: { easy: "easy", medium: "medium", hard: "hard" }
     }
   };
   var DEMO = {
@@ -353,6 +362,51 @@ p { margin: 0; }
   var S = { qs: [], i: 0, score: 0, pts: 0, streak: 0, wrong: [], title: "", locked: false, last: null };
   var sample = null, tts = null, ctl = null, stepTimer = null;
   function t(k) { return T[lang][k]; }
+
+  // ---------- sound (synthesized, no audio files)
+  var AC = null, soundOn = store("qc-sound") !== "off";
+  function ctx() {
+    try {
+      if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+      if (AC.state === "suspended") AC.resume();
+      return AC;
+    } catch (e) { return null; }
+  }
+  function tone(f, at, dur, type, vol, f2) {
+    var c = ctx(); if (!c || !soundOn) return;
+    var o = c.createOscillator(), g = c.createGain(), t0 = c.currentTime + at;
+    o.type = type || "sine"; o.frequency.setValueAtTime(f, t0);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol || 0.2, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  var SFX = {
+    tap: function () { tone(660, 0, 0.07, "sine", 0.12, 880); },
+    right: function (streak) {
+      tone(523, 0, 0.16, "triangle", 0.22); tone(659, 0.09, 0.16, "triangle", 0.22); tone(784, 0.18, 0.32, "triangle", 0.24);
+      if (streak >= 3) tone(1047, 0.3, 0.4, "triangle", 0.2);
+    },
+    wrong: function () { tone(262, 0, 0.18, "triangle", 0.22, 220); tone(196, 0.16, 0.3, "triangle", 0.22, 165); },
+    cheer: function () { [523, 659, 784, 1047, 784, 1047, 1319].forEach(function (f, i) { tone(f, i * 0.11, 0.22, "triangle", 0.22); }); },
+    soft: function () { tone(440, 0, 0.2, "triangle", 0.2); tone(523, 0.18, 0.35, "triangle", 0.2); }
+  };
+  function applySound() {
+    document.querySelectorAll(".snd").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(soundOn)); b.setAttribute("aria-label", t(soundOn ? "sndOn" : "sndOff"));
+    });
+  }
+  document.querySelectorAll(".snd").forEach(function (b) {
+    b.onclick = function (e) {
+      e.stopPropagation(); soundOn = !soundOn; store("qc-sound", soundOn ? "on" : "off"); applySound();
+      if (soundOn) SFX.tap(); else if (tts) tts.stop();
+    };
+  });
+  // generic tap sound for buttons that have no sound of their own
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b || b.classList.contains("opt") || b.classList.contains("snd") || b.disabled) return;
+    SFX.tap();
+  });
 
   function show(name) {
     ["home", "read", "quiz", "result"].forEach(function (s) { $("s-" + s).hidden = s !== name; });
@@ -384,6 +438,7 @@ p { margin: 0; }
     $("lgEn").setAttribute("aria-pressed", String(lang === "en")); $("lgUr").setAttribute("aria-pressed", String(lang === "ur"));
     $("thumb").setAttribute("aria-label", t("myPage"));
     if (!sample && sampleChecked) $("noAI").textContent = t("noAI");
+    applySound();
     showBest();
   }
   function setLang(l) { lang = l; store("qc-lang", l); applyLang(); }
@@ -502,9 +557,9 @@ p { margin: 0; }
     if (ok) {
       S.score++; S.streak++; S.pts += 10 + (S.streak >= 3 ? 5 : 0);
       fb.className = "fb ok"; $("fbH").textContent = pick(t("right"));
-      var r = btn.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 18);
+      SFX.right(S.streak); var r = btn.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 18);
     } else {
-      btn.classList.add("bad"); S.streak = 0;
+      btn.classList.add("bad"); S.streak = 0; SFX.wrong();
       S.wrong.push({ q: q.q, mine: q.options[i], right: q.options[q.answer], why: q.why });
       fb.className = "fb bad"; $("fbH").textContent = pick(t("wrong"));
     }
@@ -521,7 +576,7 @@ p { margin: 0; }
   };
   $("btnQuit").onclick = function () { if (tts) tts.stop(); show("home"); };
   $("btnSay").onclick = function () {
-    if (!tts) return; var q = S.qs[S.i];
+    if (!tts || !soundOn) return; var q = S.qs[S.i];
     tts.speak(q.q + ". " + q.options.join(". "), { language: lang }).catch(function () {});
   };
 
@@ -552,7 +607,7 @@ p { margin: 0; }
     var prev = parseInt(store("qc-best") || "0", 10);
     if (S.pts > prev) store("qc-best", String(S.pts));
     showBest();
-    if (stars >= 2) setTimeout(function () { burst(innerWidth / 2, 160, 36); }, 500);
+    if (stars >= 2) { SFX.cheer(); setTimeout(function () { burst(innerWidth / 2, 160, 36); }, 500); } else SFX.soft();
   }
   $("btnAgain").onclick = function () { if (S.last) start(S.last); else show("home"); };
   $("btnNew").onclick = function () { show("home"); };
