@@ -1,4 +1,4 @@
-// Worker version 7: skips slow or overloaded models and stays within a 60 second budget.
+// Worker version 8: tries the next model when one is too slow, and reports what happened.
 // Quiz Camera backend: a free Cloudflare Worker that asks Google Gemini (free tier) to write the quiz.
 // Secrets (set in the Cloudflare dashboard, never in the app):
 //   GEMINI_API_KEY  required, a free key from https://aistudio.google.com/apikey
@@ -49,40 +49,46 @@ export default {
       "If the photo has no readable text, return an empty questions list. " +
       'Reply with only JSON: {"title":"topic of the page","questions":[{"q":"...","options":["..","..","..",".."],"answer":0,"why":"..."}]} where answer is the 0-based index of the correct option.';
 
-    // Models are retired from time to time: try the configured one first, then fall back if Google says it is gone.
-    // Thinking is kept minimal so a book page answers in seconds, not minutes. Each attempt has a time limit.
-    const models = [env.GEMINI_MODEL, "gemini-3.8-flash", "gemini-flash-latest", "gemini-flash-lite-latest"].filter(Boolean);
-    const t0 = Date.now();
+    // Models are retired, slow or overloaded from time to time, so try several in turn.
+    // Thinking is kept minimal so a book page answers in seconds. Each attempt has a time limit and
+    // the whole request stays within about 60 seconds. `trail` records what happened, for error messages.
+    const models = [env.GEMINI_MODEL, "gemini-3.8-flash", "gemini-flash-lite-latest", "gemini-flash-latest"].filter(Boolean);
     const parts = [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: image } }];
     const mkBody = (fast) => JSON.stringify({
       contents: [{ parts }],
       generationConfig: { responseMimeType: "application/json", temperature: 0.7, ...(fast ? { thinkingConfig: { thinkingBudget: 0 } } : {}) },
     });
-    let r;
-    try {
-      attempts: for (const model of models) {
-        for (const fast of [true, false]) {
-          const left = 60000 - (Date.now() - t0);
-          if (left < 5000) break attempts; // out of time: report the last error
-          r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    const t0 = Date.now();
+    const trail = [];
+    let r = null;
+    attempts: for (const model of models) {
+      for (const fast of [true, false]) {
+        const left = 60000 - (Date.now() - t0);
+        if (left < 5000) break attempts;
+        let res;
+        try {
+          res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
             method: "POST",
             headers: { "x-goog-api-key": apiKey, "content-type": "application/json" },
             body: mkBody(fast),
-            signal: AbortSignal.timeout(Math.min(25000, left)),
+            signal: AbortSignal.timeout(Math.min(model === models[0] || model === "gemini-3.8-flash" ? 20000 : 25000, left)),
           });
-          if (r.status === 404 || r.status >= 500) continue attempts; // model retired or overloaded: next model
-          if (r.status !== 400) break attempts; // success or a real error
-          // 400: this model may not accept the thinking setting, retry without it
+        } catch {
+          trail.push(`${model}: timeout`);
+          continue attempts; // too slow: next model
         }
+        if (res.status === 404 || res.status >= 500) { trail.push(`${model}: ${res.status}`); r = res; continue attempts; }
+        r = res;
+        if (res.status !== 400) break attempts; // success or a real error
+        trail.push(`${model}${fast ? " (fast)" : ""}: 400`); // maybe the thinking setting is not accepted: retry without it
       }
-    } catch {
-      return reply({ error: "upstream_timeout", detail: "gemini did not answer in time" }, 504);
     }
-    if (r.status === 429) return reply({ error: "rate_limited" }, 429);
-    if (!r.ok) {
+    if (!r || !r.ok) {
+      if (r && r.status === 429) return reply({ error: "rate_limited" }, 429);
       let msg = "";
-      try { msg = ((await r.json()).error || {}).message || ""; } catch { /* ignore */ }
-      return reply({ error: "upstream_error", detail: `gemini ${r.status} ${msg}`.slice(0, 240) }, 502);
+      try { msg = r ? ((await r.json()).error || {}).message || "" : ""; } catch { /* ignore */ }
+      const timedOut = !r || trail.every((t) => t.endsWith("timeout"));
+      return reply({ error: timedOut ? "upstream_timeout" : "upstream_error", detail: `${trail.join("; ")} ${msg}`.trim().slice(0, 240) }, timedOut ? 504 : 502);
     }
 
     const data = await r.json();
