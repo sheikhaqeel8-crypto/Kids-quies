@@ -1,0 +1,18 @@
+{
+  "name": "quiz-camera",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Quiz Camera: photograph a book page, get a quiz (English and Urdu).",
+  "scripts": {
+    "sync": "cap sync android",
+    "open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/camera": "^6.0.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

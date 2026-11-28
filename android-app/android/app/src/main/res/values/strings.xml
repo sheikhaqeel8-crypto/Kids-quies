@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Quiz Camera</string>
+    <string name="title_activity_main">Quiz Camera</string>
+    <string name="package_name">com.kidsquiz.quizcamera</string>
+    <string name="custom_url_scheme">com.kidsquiz.quizcamera</string>
+</resources>

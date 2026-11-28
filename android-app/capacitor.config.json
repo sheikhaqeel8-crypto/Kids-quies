@@ -1,0 +1,6 @@
+{
+  "appId": "com.kidsquiz.quizcamera",
+  "appName": "Quiz Camera",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}

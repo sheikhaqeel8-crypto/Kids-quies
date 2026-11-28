@@ -1,0 +1,718 @@
+<title>Quiz Camera</title>
+<script src="config.js"></script>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Noto+Nastaliq+Urdu:wght@500;700&family=Nunito:wght@600;800&display=swap">
+<style>
+/* Layout: one phone-width column, one screen at a time (home → reading → quiz → result). */
+:root {
+  --bg: #e9f6f2;
+  --card: #ffffff;
+  --ink: #12343b;
+  --ink-soft: #4d6b70;
+  --line: #cfe5df;
+  --brand: #ff7a3d;
+  --brand-ink: #ffffff;
+  --brand-deep: #d9561a;
+  --sun: #ffc93c;
+  --ok: #17935f;
+  --ok-bg: #d9f4e7;
+  --bad: #d63a40;
+  --bad-bg: #fde3e3;
+  --sky: #2f8fbf;
+  --font-display: "Baloo 2", system-ui, sans-serif;
+  --font-body: "Nunito", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e2227; --card: #17323a; --ink: #eaf6f4; --ink-soft: #9dbcc0; --line: #2a4a52;
+    --brand: #ff8a50; --brand-ink: #1b1007; --brand-deep: #ffb089; --sun: #ffd25e;
+    --ok: #4cd29a; --ok-bg: #123b2c; --bad: #ff7b80; --bad-bg: #44191c; --sky: #6cc0ec;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e2227; --card: #17323a; --ink: #eaf6f4; --ink-soft: #9dbcc0; --line: #2a4a52;
+  --brand: #ff8a50; --brand-ink: #1b1007; --brand-deep: #ffb089; --sun: #ffd25e;
+  --ok: #4cd29a; --ok-bg: #123b2c; --bad: #ff7b80; --bad-bg: #44191c; --sky: #6cc0ec;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html[lang="ur"] { --font-display: "Noto Nastaliq Urdu", "Noto Naskh Arabic", serif; --font-body: "Noto Nastaliq Urdu", "Noto Naskh Arabic", serif; }
+html[lang="ur"] body { line-height: 2; font-size: 16px; }
+html[lang="ur"] h1, html[lang="ur"] h2, html[lang="ur"] h3, html[lang="ur"] .qtext { line-height: 1.9; }
+html[lang="ur"] .btn, html[lang="ur"] .seg button, html[lang="ur"] .opt, html[lang="ur"] .chip { line-height: 1.7; }
+html[lang="ur"] .hero h1 { font-size: 24px; }
+html[lang="ur"] .qtext { font-size: 20px; }
+.lang { display: inline-flex; border: 2px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--card); }
+.lang button { border: 0; background: transparent; padding: 3px 12px; font-weight: 800; font-size: 14px; font-family: "Nunito", "Noto Nastaliq Urdu", sans-serif; line-height: 1.6; }
+.lang button[aria-pressed="true"] { background: var(--sky); color: #fff; }
+:root[data-theme="dark"] .lang button[aria-pressed="true"] { color: #06222f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lang button[aria-pressed="true"] { color: #06222f; } }
+.snd { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 2px solid var(--line); background: var(--card); display: grid; place-items: center; }
+.snd svg { width: 20px; height: 20px; }
+.snd[aria-pressed="true"] .off, .snd[aria-pressed="false"] .on { display: none; }
+.snd[aria-pressed="false"] { color: var(--ink-soft); }
+.bar-r { display: flex; align-items: center; gap: 8px; }
+[dir="rtl"] .page { border-radius: 18px 6px 6px 18px; box-shadow: inset -8px 0 0 -4px var(--line); }
+html, body { min-height: 100%; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 17px; line-height: 1.5; font-weight: 600;
+  padding-block: 12px 28px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--sky); outline-offset: 3px; }
+.app { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 800; line-height: 1.2; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.muted { color: var(--ink-soft); font-size: 15px; }
+
+/* top bar */
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 800; font-size: 20px; }
+.brand svg { width: 30px; height: 30px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; background: var(--card); border: 2px solid var(--line); border-radius: 999px; padding: 4px 12px; font-weight: 800; font-size: 15px; white-space: nowrap; }
+.chip svg { width: 18px; height: 18px; }
+
+/* buttons */
+.btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; border: 0; border-radius: 18px; padding: 15px 18px; font-family: var(--font-display); font-weight: 800; font-size: 20px; transition: transform .12s, box-shadow .12s; }
+.btn svg { width: 26px; height: 26px; flex: none; }
+.btn-main { background: var(--brand); color: var(--brand-ink); box-shadow: 0 5px 0 var(--brand-deep); }
+.btn-main:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--brand-deep); }
+.btn-soft { background: var(--card); border: 2px solid var(--line); box-shadow: 0 4px 0 var(--line); font-size: 17px; padding: 12px 16px; }
+.btn-soft:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
+.btn[disabled] { opacity: .5; pointer-events: none; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 380px) { .row2 { grid-template-columns: 1fr; } }
+
+/* home */
+.hero { display: grid; grid-template-columns: 112px 1fr; gap: 14px; align-items: center; }
+.hero svg { width: 112px; height: 112px; cursor: pointer; }
+.hero svg.bounce { animation: hop .55s; }
+@keyframes hop { 30% { transform: translateY(-14px) rotate(-6deg); } 60% { transform: translateY(0) rotate(4deg); } 80% { transform: translateY(-4px); } }
+.hero h1 { font-size: 28px; }
+.hero p { margin-top: 6px; color: var(--ink-soft); font-size: 16px; }
+@media (max-width: 360px) { .hero { grid-template-columns: 1fr; } .hero svg { margin: 0 auto; } }
+.panel { background: var(--card); border: 2px solid var(--line); border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.opt-group { display: flex; flex-direction: column; gap: 8px; }
+.opt-group > .lab { font-size: 14px; color: var(--ink-soft); font-weight: 800; letter-spacing: .02em; }
+.seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg button { flex: 1 1 auto; border: 2px solid var(--line); background: var(--bg); border-radius: 14px; padding: 8px 12px; font-weight: 800; font-size: 16px; }
+.seg button[aria-pressed="true"] { background: var(--sky); border-color: var(--sky); color: #fff; }
+:root[data-theme="dark"] .seg button[aria-pressed="true"] { color: #06222f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .seg button[aria-pressed="true"] { color: #06222f; } }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center; }
+.steps div { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 14px; line-height: 1.3; }
+.steps b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--sun); color: #3a2a00; font-family: var(--font-display); font-size: 18px; }
+.notice { background: var(--bad-bg); color: var(--ink); border-radius: 14px; padding: 10px 14px; font-size: 15px; }
+
+/* reading screen */
+.read { align-items: center; text-align: center; gap: 16px; }
+.photo { width: 100%; max-width: 280px; aspect-ratio: 3/4; border-radius: 14px; background: var(--card) center/cover no-repeat; border: 2px solid var(--line); position: relative; overflow: hidden; box-shadow: 0 8px 0 var(--line); }
+.photo::after { content: ""; position: absolute; left: 0; right: 0; height: 56px; top: -56px; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--sun) 55%, transparent)); border-bottom: 3px solid var(--sun); animation: scan 2.2s ease-in-out infinite; }
+@keyframes scan { to { top: 100%; } }
+.read h2 { font-size: 24px; }
+
+/* quiz */
+.qtop { display: flex; align-items: center; gap: 10px; }
+.x { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); display: grid; place-items: center; }
+.x svg { width: 18px; height: 18px; }
+.prog { flex: 1; height: 14px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.prog i { display: block; height: 100%; width: 0; background: var(--ok); border-radius: 999px; transition: width .35s; }
+.qcard { position: relative; background: var(--card); border: 2px solid var(--line); border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.qnum { font-size: 14px; color: var(--ink-soft); font-weight: 800; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.qtext { font-family: var(--font-display); font-weight: 600; font-size: 22px; line-height: 1.35; overflow-wrap: anywhere; }
+.say { border: 2px solid var(--line); background: var(--bg); border-radius: 999px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; }
+.say svg { width: 18px; height: 18px; }
+.opts { display: flex; flex-direction: column; gap: 10px; }
+.opt { display: grid; grid-template-columns: 38px 1fr; gap: 12px; align-items: center; text-align: start; background: var(--card); border: 2px solid var(--line); box-shadow: 0 4px 0 var(--line); border-radius: 16px; padding-block: 10px; padding-inline: 10px 14px; font-size: 18px; min-width: 0; overflow-wrap: anywhere; }
+.opt .l { width: 38px; height: 38px; border-radius: 12px; background: var(--bg); display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; }
+.opt:not([disabled]):active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
+.opt.ok { background: var(--ok-bg); border-color: var(--ok); box-shadow: 0 4px 0 var(--ok); }
+.opt.ok .l { background: var(--ok); color: #fff; }
+.opt.bad { background: var(--bad-bg); border-color: var(--bad); box-shadow: 0 4px 0 var(--bad); animation: shake .3s; }
+.opt.bad .l { background: var(--bad); color: #fff; }
+.opt[disabled] { cursor: default; }
+@keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.fb { border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.fb.ok { background: var(--ok-bg); }
+.fb.bad { background: var(--bad-bg); }
+.fb h3 { font-size: 22px; }
+.fb.ok h3 { color: var(--ok); }
+.fb.bad h3 { color: var(--bad); }
+.fb p { font-size: 16px; overflow-wrap: anywhere; }
+.streak { display: none; align-items: center; gap: 6px; }
+.streak.on { display: inline-flex; background: var(--sun); color: #3a2a00; border-color: var(--sun); }
+
+/* result */
+.result { text-align: center; align-items: center; gap: 14px; }
+.ring { position: relative; width: 168px; height: 168px; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .t { position: absolute; inset: 0; display: grid; place-content: center; font-family: var(--font-display); font-weight: 800; font-size: 44px; line-height: 1; }
+.ring .t small { font-size: 15px; color: var(--ink-soft); font-weight: 600; }
+.stars { display: flex; gap: 6px; justify-content: center; }
+.stars svg { width: 46px; height: 46px; }
+.stars .off path { fill: var(--line); stroke: none; }
+.stars .on { animation: pop .5s both; }
+.stars .on:nth-child(2) { animation-delay: .15s; }
+.stars .on:nth-child(3) { animation-delay: .3s; }
+@keyframes pop { 0% { transform: scale(0) rotate(-40deg); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.review { width: 100%; text-align: start; display: flex; flex-direction: column; gap: 10px; }
+.rv { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 16px; overflow-wrap: anywhere; }
+.rv .a { color: var(--ok); font-weight: 800; }
+.rv .w { color: var(--bad); font-weight: 800; }
+
+/* demo book page */
+.page { background: var(--card); border: 2px solid var(--line); border-radius: 6px 18px 18px 6px; padding-block: 14px; padding-inline: 20px 16px; position: relative; font-family: var(--font-display); font-weight: 500; font-size: 15px; line-height: 1.55; box-shadow: inset 8px 0 0 -4px var(--line); }
+.page b { display: block; font-size: 18px; margin-bottom: 2px; }
+
+/* confetti */
+.dot { position: fixed; width: 10px; height: 10px; border-radius: 3px; pointer-events: none; z-index: 50; animation: fly .9s ease-out forwards; }
+@keyframes fly { to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dot, .photo::after, .stars .on, .opt.bad, .hero svg.bounce { animation: none; } .prog i { transition: none; } }
+</style>
+
+<main class="app">
+
+  <!-- HOME -->
+  <section id="s-home" class="app" aria-label="Start">
+    <div class="bar">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="7" width="26" height="19" rx="5" fill="var(--brand)"/><rect x="11" y="4" width="10" height="5" rx="2" fill="var(--brand)"/><circle cx="16" cy="16.5" r="6" fill="var(--card)"/><circle cx="16" cy="16.5" r="3.4" fill="var(--sky)"/></svg>
+        Quiz Camera
+      </div>
+      <div class="bar-r">
+      <button class="snd" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 8.5a5 5 0 010 7"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+      <div class="lang" role="group" aria-label="Language">
+        <button id="lgEn" aria-pressed="true" lang="en" dir="ltr">English</button>
+        <button id="lgUr" aria-pressed="false" lang="ur" dir="rtl">اردو</button>
+      </div>
+      </div>
+    </div>
+
+    <div class="hero">
+      <svg viewBox="0 0 120 120" role="img" aria-label="Owl friend">
+        <ellipse cx="60" cy="108" rx="34" ry="6" fill="var(--line)"/>
+        <path d="M24 52c0-24 16-40 36-40s36 16 36 40v26c0 18-14 30-36 30S24 96 24 78z" fill="var(--brand)"/>
+        <path d="M30 20l10 14M90 20L80 34" stroke="var(--brand-deep)" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="43" cy="50" r="17" fill="#fff"/><circle cx="77" cy="50" r="17" fill="#fff"/>
+        <circle cx="45" cy="52" r="8" fill="#12343b"/><circle cx="75" cy="52" r="8" fill="#12343b"/>
+        <circle cx="48" cy="49" r="3" fill="#fff"/><circle cx="78" cy="49" r="3" fill="#fff"/>
+        <path d="M54 62h12l-6 11z" fill="var(--sun)"/>
+        <path d="M30 84c10 6 20 8 30 8s20-2 30-8" stroke="var(--brand-deep)" stroke-width="4" fill="none" stroke-linecap="round" opacity=".5"/>
+        <rect x="38" y="88" width="44" height="22" rx="4" fill="var(--sky)"/><path d="M60 88v22" stroke="#fff" stroke-width="2.5"/>
+      </svg>
+      <div>
+        <h1 data-i18n="heroH"></h1>
+        <p data-i18n="heroP"></p>
+      </div>
+    </div>
+
+    <div id="noAI" class="notice" hidden></div>
+
+    <div class="panel">
+      <button class="btn btn-main" id="btnCam">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>
+        <span data-i18n="cam"></span>
+      </button>
+      <button class="btn btn-soft" id="btnGal" data-i18n="gal"></button>
+      <input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
+      <input type="file" id="fileGal" accept="image/*" hidden>
+
+      <div class="opt-group">
+        <div class="lab" data-i18n="lblN"></div>
+        <div class="seg" data-key="n"><button aria-pressed="true" data-v="5">5</button><button aria-pressed="false" data-v="10">10</button><button aria-pressed="false" data-v="15">15</button></div>
+      </div>
+      <div class="opt-group">
+        <div class="lab" data-i18n="lblD"></div>
+        <div class="seg" data-key="diff"><button aria-pressed="false" data-v="easy" data-i18n="easy"></button><button aria-pressed="true" data-v="medium" data-i18n="med"></button><button aria-pressed="false" data-v="hard" data-i18n="hard"></button></div>
+      </div>
+      <div class="opt-group">
+        <div class="lab" data-i18n="lblL"></div>
+        <div class="seg" data-key="level"><button aria-pressed="false" data-v="1-3">1–3</button><button aria-pressed="true" data-v="4-5">4–5</button><button aria-pressed="false" data-v="6-8">6–8</button></div>
+      </div>
+    </div>
+
+    <div class="steps">
+      <div><b>1</b><span data-i18n="s1"></span></div>
+      <div><b>2</b><span data-i18n="s2"></span></div>
+      <div><b>3</b><span data-i18n="s3"></span></div>
+    </div>
+
+    <div class="opt-group">
+      <div class="lab" data-i18n="tryLab"></div>
+      <div class="page"><b data-i18n="pgT"></b><span data-i18n="pgX"></span></div>
+      <button class="btn btn-soft" id="btnDemo" data-i18n="demoBtn"></button>
+    </div>
+    <span class="chip" id="bestChip" hidden style="align-self:center"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.7 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z" fill="var(--sun)"/></svg><span id="bestTxt"></span></span>
+  </section>
+
+  <!-- READING -->
+  <section id="s-read" class="app read" hidden aria-live="polite">
+    <div class="photo" id="thumb" role="img"></div>
+    <h2 id="readMsg"></h2>
+    <p class="muted" data-i18n="wait"></p>
+    <button class="btn btn-soft" id="btnStop" data-i18n="back"></button>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="s-quiz" class="app" hidden>
+    <div class="qtop">
+      <button class="x" id="btnQuit" aria-label="Quit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+      <div class="prog" role="progressbar"><i id="progBar"></i></div>
+      <button class="snd" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 8.5a5 5 0 010 7"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+      <span class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.7 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z" fill="var(--sun)"/></svg><span id="pts">0</span></span>
+    </div>
+    <div class="qcard">
+      <div class="qnum"><span id="qnum"></span><span class="chip streak" id="streak"></span></div>
+      <p class="qtext" id="qtext"></p>
+      <div><button class="say" id="btnSay" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7"/></svg><span data-i18n="say"></span></button></div>
+    </div>
+    <div class="opts" id="opts"></div>
+    <div id="fbBox" hidden>
+      <div class="fb" id="fb"><h3 id="fbH"></h3><p id="fbP"></p></div>
+    </div>
+    <button class="btn btn-main" id="btnNext" hidden></button>
+  </section>
+
+  <!-- RESULT -->
+  <section id="s-result" class="app result" hidden>
+    <h2 id="resTitle"></h2>
+    <div class="ring" dir="ltr">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="12"/><circle id="ringFg" cx="60" cy="60" r="52" fill="none" stroke="var(--ok)" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" style="transition: stroke-dashoffset 1s .2s"/></svg>
+      <div class="t"><span id="resScore">0/0</span><small id="resPct"></small></div>
+    </div>
+    <div class="stars" id="stars" aria-hidden="true"></div>
+    <p id="resMsg" class="muted"></p>
+    <div class="row2" style="width:100%">
+      <button class="btn btn-soft" id="btnAgain" data-i18n="again"></button>
+      <button class="btn btn-main" id="btnNew" style="font-size:18px" data-i18n="newPage"></button>
+    </div>
+    <div class="review" id="review"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var T = {
+    en: {
+      heroH: "Show a book page. Play a quiz!", heroP: "Snap a photo and I will make the questions.",
+      cam: "Open camera", gal: "Choose from gallery", lblN: "How many questions?", lblD: "How hard?", lblL: "Which class?",
+      easy: "Easy", med: "Medium", hard: "Hard", s1: "Snap a book page", s2: "Questions appear by themselves", s3: "Play and win stars",
+      tryLab: "Want to try it now? Use this page", pgT: "The Solar System",
+      pgX: "The Sun is at the centre of our solar system. Eight planets travel around it. Mercury is closest to the Sun and Neptune is the farthest. Earth is the only planet where life is found. Mars is called the Red Planet.",
+      demoBtn: "Play the demo quiz",
+      noAI: "The question maker is not available in this view. Try the demo quiz below.",
+      steps: ["Reading the page…", "Finding the key facts…", "Making fun questions…", "Almost ready!"],
+      wait: "This can take a few seconds.", back: "Stop and go back", say: "Listen",
+      q: function (i, n) { return "Question " + i + " of " + n; }, streak: function (n) { return "Streak " + n; },
+      next: "Next question", see: "See results",
+      right: ["Great job!", "Spot on!", "You nailed it!", "Awesome!"], wrong: ["No worries!", "So close!", "Next one for sure!"],
+      correct: "Correct answer: ", yours: "Your answer: ",
+      titles: ["You are a champion!", "Very well done!", "Good try!", "Let us read it again!"],
+      msgWrong: "Read the page again and play once more. See below where you slipped.", msgPerfect: "Every answer correct! You know this page by heart.",
+      again: "Play again", newPage: "New page", review: "Review these", best: "Best score ",
+      letters: ["A", "B", "C", "D"], myPage: "Your page",
+      eNoText: "I could not find readable text in this photo. Hold the page flat, use good light and try again.",
+      eNo: "Permission to make questions was not given. Allow it and try again.", eRate: "Too many tries in a short time. Please wait a little and try again.",
+      eImg: "This photo could not be opened. Choose a different photo.", eJson: "The questions did not come out right. Please try once more.", eGen: "Something went wrong. Please try once more.",
+      sndOn: "Sound on", sndOff: "Sound off", langName: "English", level: "Class ", diffs: { easy: "easy", medium: "medium", hard: "hard" }
+    },
+    ur: {
+      heroH: "کتاب کا صفحہ دکھاؤ، کوئز کھیلو!", heroP: "تصویر کھینچو اور میں سوال بنا دوں گا۔",
+      cam: "کیمرہ کھولو", gal: "گیلری سے تصویر چنو", lblN: "کتنے سوال؟", lblD: "کتنا مشکل؟", lblL: "کون سی جماعت؟",
+      easy: "آسان", med: "درمیانہ", hard: "مشکل", s1: "کتاب کے صفحے کی تصویر کھینچو", s2: "سوال خود بن جاتے ہیں", s3: "کھیلو اور ستارے جیتو",
+      tryLab: "ابھی آزمانا ہو تو یہ صفحہ دیکھو", pgT: "نظامِ شمسی",
+      pgX: "سورج ہمارے نظامِ شمسی کا مرکز ہے۔ اس کے گرد آٹھ سیارے گھومتے ہیں۔ عطارد سورج کے سب سے قریب اور نیپچون سب سے دور ہے۔ زمین واحد سیارہ ہے جہاں زندگی ملتی ہے۔ مریخ کو سرخ سیارہ کہتے ہیں۔",
+      demoBtn: "ڈیمو کوئز کھیلو",
+      noAI: "سوال بنانے والا حصہ اس ویو میں چالو نہیں ہے۔ نیچے ڈیمو کوئز چلا کر دیکھیں۔",
+      steps: ["صفحہ پڑھ رہا ہوں…", "اہم باتیں ڈھونڈ رہا ہوں…", "مزے دار سوال بنا رہا ہوں…", "بس تیار ہے!"],
+      wait: "اس میں کچھ سیکنڈ لگ سکتے ہیں۔", back: "رکو، واپس جاؤ", say: "سنو",
+      q: function (i, n) { return "سوال " + i + " / " + n; }, streak: function (n) { return "مسلسل " + n; },
+      next: "اگلا سوال", see: "نتیجہ دیکھو",
+      right: ["شاباش!", "واہ، بالکل صحیح!", "کمال کر دیا!", "زبردست!"], wrong: ["کوئی بات نہیں!", "تقریباً ٹھیک تھا!", "اگلی بار پکا!"],
+      correct: "صحیح جواب: ", yours: "تمہارا جواب: ",
+      titles: ["تم چیمپیئن ہو!", "بہت خوب!", "اچھی کوشش!", "چلو پھر سے پڑھتے ہیں!"],
+      msgWrong: "صفحہ دوبارہ پڑھ کر پھر کھیلو۔ نیچے دیکھو کہاں غلطی ہوئی۔", msgPerfect: "سارے جواب صحیح! صفحہ تمہیں پورا یاد ہے۔",
+      again: "پھر سے کھیلو", newPage: "نیا صفحہ", review: "انہیں دہراؤ", best: "بہترین اسکور ",
+      letters: ["ا", "ب", "پ", "ت"], myPage: "آپ کا صفحہ",
+      eNoText: "اس تصویر میں پڑھنے کے قابل متن نہیں ملا۔ صفحہ سیدھا رکھ کر، روشنی میں دوبارہ تصویر لیں۔",
+      eNo: "سوال بنانے کی اجازت نہیں ملی۔ اجازت دے کر دوبارہ کوشش کریں۔", eRate: "تھوڑی دیر میں بہت زیادہ کوششیں ہو گئیں۔ کچھ دیر بعد پھر کریں۔",
+      eImg: "یہ تصویر کھل نہیں سکی۔ کوئی اور تصویر چنیں۔", eJson: "سوال ٹھیک سے نہیں بن پائے۔ ایک بار پھر کوشش کریں۔", eGen: "کچھ گڑبڑ ہو گئی۔ ایک بار پھر کوشش کریں۔",
+      sndOn: "آواز چالو", sndOff: "آواز بند", langName: "Urdu (اردو, written in Urdu script)", level: "Class ", diffs: { easy: "easy", medium: "medium", hard: "hard" }
+    }
+  };
+  var DEMO = {
+    en: { title: "The Solar System", questions: [
+      { q: "What is at the centre of our solar system?", options: ["The Sun", "The Moon", "Earth", "Mars"], answer: 0, why: "The Sun is in the middle and all the planets travel around it." },
+      { q: "How many planets travel around the Sun?", options: ["Seven", "Eight", "Nine", "Ten"], answer: 1, why: "The page says eight planets travel around the Sun." },
+      { q: "Which planet is closest to the Sun?", options: ["Venus", "Earth", "Mercury", "Neptune"], answer: 2, why: "Mercury is closest to the Sun. Neptune is the farthest." },
+      { q: "On which planet is life found?", options: ["Mars", "Earth", "Mercury", "Neptune"], answer: 1, why: "Earth is the only planet where life is found." },
+      { q: "Which planet is called the Red Planet?", options: ["Venus", "Mercury", "Earth", "Mars"], answer: 3, why: "Mars looks red, so it is called the Red Planet." } ] },
+    ur: { title: "نظامِ شمسی", questions: [
+      { q: "ہمارے نظامِ شمسی کا مرکز کیا ہے؟", options: ["سورج", "چاند", "زمین", "مریخ"], answer: 0, why: "سورج نظامِ شمسی کے بیچ میں ہے اور سارے سیارے اسی کے گرد گھومتے ہیں۔" },
+      { q: "سورج کے گرد کتنے سیارے گھومتے ہیں؟", options: ["سات", "آٹھ", "نو", "دس"], answer: 1, why: "صفحے کے مطابق آٹھ سیارے سورج کے گرد گھومتے ہیں۔" },
+      { q: "سورج کے سب سے قریب کون سا سیارہ ہے؟", options: ["زہرہ", "زمین", "عطارد", "نیپچون"], answer: 2, why: "عطارد سورج کے سب سے قریب ہے۔ نیپچون سب سے دور ہے۔" },
+      { q: "کس سیارے پر زندگی ملتی ہے؟", options: ["مریخ", "زمین", "عطارد", "نیپچون"], answer: 1, why: "زمین واحد سیارہ ہے جہاں زندگی ملتی ہے۔" },
+      { q: "کس سیارے کو سرخ سیارہ کہتے ہیں؟", options: ["زہرہ", "عطارد", "زمین", "مریخ"], answer: 3, why: "مریخ سرخ دکھائی دیتا ہے، اس لیے اسے سرخ سیارہ کہتے ہیں۔" } ] }
+  };
+  var lang = "en";
+  var prefs = { n: 5, diff: "medium", level: "4-5" };
+  var S = { qs: [], i: 0, score: 0, pts: 0, streak: 0, wrong: [], title: "", locked: false, last: null };
+  var sample = null, tts = null, ctl = null, stepTimer = null;
+  function t(k) { return T[lang][k]; }
+
+  // ---------- sound: synthesized bells and marimba on a pentatonic scale, with a little room reverb
+  var AC = null, MASTER = null, WET = null, soundOn = store("qc-sound") !== "off";
+  var PENT = [261.63, 293.66, 329.63, 392.0, 440.0];
+  function note(d) { return PENT[((d % 5) + 5) % 5] * Math.pow(2, Math.floor(d / 5)); }
+  function ctx() {
+    try {
+      if (!AC) {
+        var C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+        AC = new C();
+        var comp = AC.createDynamicsCompressor(); MASTER = AC.createGain(); MASTER.gain.value = 0.9;
+        MASTER.connect(comp); comp.connect(AC.destination);
+        var len = Math.floor(AC.sampleRate * 1.3), buf = AC.createBuffer(2, len, AC.sampleRate);
+        for (var c = 0; c < 2; c++) { var d = buf.getChannelData(c); for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+        var conv = AC.createConvolver(); conv.buffer = buf; WET = AC.createGain(); WET.gain.value = 0.3;
+        WET.connect(conv); conv.connect(MASTER);
+      }
+      if (AC.state === "suspended") AC.resume();
+      return AC;
+    } catch (e) { return null; }
+  }
+  function out(node, send) {
+    node.connect(MASTER);
+    if (send) { var s = AC.createGain(); s.gain.value = send; node.connect(s); s.connect(WET); }
+  }
+  function env(g, t0, attack, dur, vol) {
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  }
+  // glassy bell: a fundamental plus a few shorter-lived partials
+  function bell(f, at, dur, vol, send) {
+    var c = ctx(); if (!c || !soundOn) return; var t0 = c.currentTime + at;
+    [[1, 1, 1], [2.01, 0.32, 0.6], [3.0, 0.12, 0.4], [4.17, 0.05, 0.25]].forEach(function (p) {
+      var o = c.createOscillator(), g = c.createGain(); o.type = "sine"; o.frequency.value = f * p[0];
+      env(g, t0, 0.006, dur * p[2], (vol || 0.2) * p[1]); o.connect(g); out(g, send == null ? 0.7 : send);
+      o.start(t0); o.stop(t0 + dur + 0.05);
+    });
+  }
+  // marimba pluck: warm body plus a quick woody click
+  function pluck(f, at, dur, vol, send) {
+    var c = ctx(); if (!c || !soundOn) return; var t0 = c.currentTime + at;
+    [[1, 1, 1, "sine"], [3.9, 0.35, 0.18, "sine"], [2, 0.2, 0.5, "triangle"]].forEach(function (p) {
+      var o = c.createOscillator(), g = c.createGain(); o.type = p[3]; o.frequency.value = f * p[0];
+      env(g, t0, 0.004, (dur || 0.3) * p[2], (vol || 0.28) * p[1]); o.connect(g); out(g, send == null ? 0.35 : send);
+      o.start(t0); o.stop(t0 + (dur || 0.3) + 0.05);
+    });
+  }
+  function air(at, dur, f0, f1, vol, q) {
+    var c = ctx(); if (!c || !soundOn) return; var t0 = c.currentTime + at;
+    var n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    var src = c.createBufferSource(); src.buffer = buf;
+    var f = c.createBiquadFilter(); f.type = "bandpass"; f.Q.value = q || 2; f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    var g = c.createGain(); env(g, t0, dur * 0.35, dur, vol || 0.15);
+    src.connect(f); f.connect(g); out(g, 0.3); src.start(t0); src.stop(t0 + dur + 0.02);
+  }
+  function buzz(p) { try { if (soundOn && navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+  var SFX = {
+    tap: function () { pluck(note(8), 0, 0.14, 0.16, 0.15); buzz(8); },
+    select: function (i) { pluck(note(5 + (i || 0)), 0, 0.2, 0.2, 0.25); buzz(8); },
+    pick: function (i) { pluck(note(4 + i * 2), 0, 0.18, 0.22, 0.2); buzz(12); },
+    right: function (streak) {
+      var r = 5 + Math.min(streak, 7), at = 0.12;
+      bell(note(r), at, 0.7, 0.2); bell(note(r + 2), at + 0.1, 0.7, 0.2); bell(note(r + 4), at + 0.2, 1.1, 0.24);
+      if (streak >= 3) { bell(note(r + 7), at + 0.34, 0.9, 0.14); bell(note(r + 9), at + 0.44, 1.2, 0.12); air(at + 0.3, 0.5, 3000, 9000, 0.05, 1); }
+      buzz([20, 40, 30]);
+    },
+    wrong: function () { var at = 0.12; pluck(note(2), at, 0.34, 0.3, 0.45); pluck(note(0) * 0.94, at + 0.2, 0.55, 0.3, 0.5); buzz(60); },
+    next: function () { air(0, 0.22, 500, 2200, 0.12, 1.5); },
+    ready: function () { [0, 2, 4, 7].forEach(function (d, i) { bell(note(5 + d), i * 0.09, 0.8, 0.16); }); },
+    shutter: function () { air(0, 0.05, 3500, 2500, 0.3, 0.8); air(0.07, 0.07, 2500, 1500, 0.25, 0.8); pluck(120, 0, 0.12, 0.3, 0); buzz(25); },
+    step: function () { bell(note(8 + Math.floor(Math.random() * 5)), 0, 0.9, 0.12, 0.8); },
+    hoot: function () {
+      var c = ctx(); if (!c || !soundOn) return;
+      [0, 0.28].forEach(function (at) {
+        var t0 = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
+        o.type = "sine"; o.frequency.setValueAtTime(460, t0); o.frequency.exponentialRampToValueAtTime(330, t0 + 0.22);
+        env(g, t0, 0.04, 0.26, 0.26); o.connect(g); out(g, 0.3); o.start(t0); o.stop(t0 + 0.3);
+      });
+      buzz([15, 60, 15]);
+    },
+    finish: function (stars) {
+      for (var i = 0; i < stars; i++) { bell(note(10 + i * 2), 0.25 + i * 0.15, 1, 0.2, 0.9); air(0.25 + i * 0.15, 0.25, 4000, 9000, 0.05, 1); }
+      if (stars >= 2) [0, 2, 4, 7, 9, 12].forEach(function (d, i) { bell(note(5 + d), 0.8 + i * 0.1, 1.2, 0.17); });
+      if (stars === 3) { bell(note(17), 1.5, 2, 0.2, 1); bell(note(14), 1.5, 2, 0.16, 1); }
+      if (stars === 0) { pluck(note(3), 0.2, 0.5, 0.25); pluck(note(1), 0.45, 0.8, 0.25); }
+      if (stars === 1) { bell(note(7), 0.25, 1, 0.18); bell(note(9), 0.45, 1.2, 0.18); }
+      buzz(stars ? [30, 40, 30, 40, 60] : 40);
+    }
+  };
+  function applySound() {
+    document.querySelectorAll(".snd").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(soundOn)); b.setAttribute("aria-label", t(soundOn ? "sndOn" : "sndOff"));
+    });
+  }
+  document.querySelectorAll(".snd").forEach(function (b) {
+    b.onclick = function (e) {
+      e.stopPropagation(); soundOn = !soundOn; store("qc-sound", soundOn ? "on" : "off"); applySound();
+      if (soundOn) SFX.tap(); else if (tts) tts.stop();
+    };
+  });
+  // buttons with no sound of their own get a soft pluck; option choices and Next play their own
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b || b.disabled) return;
+    if (b.classList.contains("opt") || b.classList.contains("snd") || b.id === "btnNext") return;
+    var grp = b.closest(".seg, .lang");
+    if (grp) SFX.select(Array.prototype.indexOf.call(grp.querySelectorAll("button"), b)); else SFX.tap();
+  });
+  var owl = document.querySelector(".hero svg");
+  owl.setAttribute("tabindex", "0"); owl.setAttribute("role", "button");
+  function hoot() { SFX.hoot(); owl.classList.remove("bounce"); void owl.getBoundingClientRect(); owl.classList.add("bounce"); }
+  owl.addEventListener("click", hoot);
+  owl.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); hoot(); } });
+
+  function show(name) {
+    ["home", "read", "quiz", "result"].forEach(function (s) { $("s-" + s).hidden = s !== name; });
+    window.scrollTo(0, 0);
+  }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function burst(x, y, n) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var cols = ["#ff7a3d", "#ffc93c", "#2f8fbf", "#17935f", "#d63a40"];
+    for (var i = 0; i < (n || 16); i++) {
+      var d = el("span", "dot"), a = Math.random() * Math.PI * 2, r = 50 + Math.random() * 90;
+      d.style.left = x + "px"; d.style.top = y + "px"; d.style.background = pick(cols);
+      d.style.setProperty("--dx", Math.cos(a) * r + "px"); d.style.setProperty("--dy", Math.sin(a) * r + 40 + "px"); d.style.setProperty("--r", Math.random() * 540 + "deg");
+      document.body.appendChild(d); setTimeout(function (n) { n.remove(); }.bind(null, d), 950);
+    }
+  }
+  function starSvg(on) {
+    return '<svg class="' + (on ? "on" : "off") + '" viewBox="0 0 24 24"><path d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.7 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z" fill="var(--sun)" stroke="#e2a400" stroke-width="1" stroke-linejoin="round"/></svg>';
+  }
+
+  // ---------- language
+  function applyLang() {
+    var root = document.documentElement;
+    root.lang = lang; root.dir = lang === "ur" ? "rtl" : "ltr";
+    document.querySelectorAll("[data-i18n]").forEach(function (n) { n.textContent = t(n.dataset.i18n); });
+    $("lgEn").setAttribute("aria-pressed", String(lang === "en")); $("lgUr").setAttribute("aria-pressed", String(lang === "ur"));
+    $("thumb").setAttribute("aria-label", t("myPage"));
+    if (!sample && sampleChecked) $("noAI").textContent = t("noAI");
+    applySound();
+    showBest();
+  }
+  function setLang(l) { lang = l; store("qc-lang", l); applyLang(); }
+  $("lgEn").onclick = function () { setLang("en"); };
+  $("lgUr").onclick = function () { setLang("ur"); };
+
+  document.querySelectorAll(".seg").forEach(function (g) {
+    g.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      g.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      prefs[g.dataset.key] = g.dataset.key === "n" ? +b.dataset.v : b.dataset.v;
+    });
+  });
+  function showBest() {
+    var b = store("qc-best");
+    if (b) { $("bestTxt").textContent = t("best") + b; $("bestChip").hidden = false; }
+  }
+  $("btnCam").onclick = async function () {
+    var cam = nativeCamera();
+    if (!cam) return $("fileCam").click();
+    try {
+      var p = await cam.getPhoto({ quality: 85, resultType: "base64", source: "CAMERA", correctOrientation: true, width: 1600 });
+      fromPhoto(b64ToBlob(p.base64String, "image/" + (p.format || "jpeg")));
+    } catch (e) { /* cancelled or permission refused: stay on home */ }
+  };
+  $("btnGal").onclick = function () { $("fileGal").click(); };
+  $("fileCam").onchange = $("fileGal").onchange = function (e) {
+    var f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) fromPhoto(f);
+  };
+  $("btnDemo").onclick = function () { $("noAI").hidden = true; start(DEMO[lang]); };
+
+  // ---------- backend + device hookup (Android app)
+  var QC = window.QC_CONFIG || {};
+  var sampleChecked = true;
+  sample = QC.apiUrl ? {} : null;
+  if (!sample) { $("noAI").textContent = t("noAI"); $("noAI").hidden = false; $("btnCam").disabled = true; $("btnGal").disabled = true; }
+  var synth = window.speechSynthesis;
+  if (synth && window.SpeechSynthesisUtterance) {
+    tts = {
+      speak: function (text, o) {
+        return new Promise(function (res) {
+          synth.cancel(); var u = new SpeechSynthesisUtterance(text);
+          u.lang = (o && o.language) === "ur" ? "ur-PK" : "en-US"; u.rate = 0.9; u.onend = u.onerror = function () { res(); };
+          synth.speak(u);
+        });
+      },
+      stop: function () { synth.cancel(); }
+    };
+    $("btnSay").hidden = false;
+  }
+  function nativeCamera() { return window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.Camera; }
+  function b64ToBlob(b64, type) { var bin = atob(b64), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: type }); }
+  async function toJpegBase64(file) {
+    var bmp = await createImageBitmap(file), k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
+    var c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.82).split(",")[1];
+  }
+  async function callApi(file, signal) {
+    var image;
+    try { image = await toJpegBase64(file); } catch (e) { throw { code: "image_rejected" }; }
+    var res;
+    try {
+      res = await fetch(QC.apiUrl, {
+        method: "POST", signal: signal,
+        headers: { "Content-Type": "application/json", "apikey": QC.anonKey || "", "Authorization": "Bearer " + (QC.anonKey || "") },
+        body: JSON.stringify({ image: image, language: lang, count: prefs.n, level: prefs.level, difficulty: prefs.diff })
+      });
+    } catch (e) { throw { code: signal && signal.aborted ? "cancelled" : "upstream_error" }; }
+    if (res.status === 429) throw { code: "rate_limited" };
+    if (res.status === 400 || res.status === 413) throw { code: "image_rejected" };
+    if (!res.ok) throw { code: "upstream_error" };
+    try { return await res.json(); } catch (e) { throw { code: "invalid_json" }; }
+  }
+  var l0 = store("qc-lang"); lang = l0 === "ur" ? "ur" : "en"; applyLang();
+
+  // ---------- photo → quiz
+  function readSteps() {
+    var m = t("steps"), i = 0; $("readMsg").textContent = m[0];
+    stepTimer = setInterval(function () { i = Math.min(i + 1, m.length - 1); $("readMsg").textContent = m[i]; SFX.step(); }, 3500);
+  }
+  function stopSteps() { clearInterval(stepTimer); }
+  function fail(msg) { stopSteps(); show("home"); $("noAI").textContent = msg; $("noAI").hidden = false; }
+  async function fromPhoto(file) {
+    if (!sample) return;
+    $("thumb").style.backgroundImage = "url(" + URL.createObjectURL(file) + ")";
+    show("read"); readSteps(); SFX.shutter(); $("noAI").hidden = true;
+    ctl = new AbortController();
+    var L = T[lang];
+    try {
+      var data = await callApi(file, ctl.signal);
+      var qs = clean(data);
+      if (!qs.length) return fail(L.eNoText);
+      stopSteps(); start({ title: (data && data.title) || L.myPage, questions: qs });
+    } catch (e) {
+      if (e && e.code === "cancelled") return;
+      var m = { not_granted: L.eNo, rate_limited: L.eRate, image_rejected: L.eImg, invalid_json: L.eJson };
+      fail(m[e && e.code] || L.eGen);
+    }
+  }
+  $("btnStop").onclick = function () { if (ctl) ctl.abort(); stopSteps(); show("home"); };
+
+  function clean(data) {
+    var out = [];
+    ((data && data.questions) || []).forEach(function (q) {
+      if (!q || typeof q.q !== "string" || !Array.isArray(q.options) || q.options.length < 2) return;
+      var a = parseInt(q.answer, 10);
+      if (!(a >= 0 && a < q.options.length)) return;
+      out.push({ q: q.q, options: q.options.map(String), answer: a, why: typeof q.why === "string" ? q.why : "" });
+    });
+    return out;
+  }
+
+  // ---------- quiz
+  function start(quiz) {
+    S.last = quiz;
+    S.qs = quiz.questions.map(function (q) {
+      var idx = shuffle(q.options.map(function (_, i) { return i; }));
+      return { q: q.q, options: idx.map(function (i) { return q.options[i]; }), answer: idx.indexOf(q.answer), why: q.why };
+    });
+    S.i = 0; S.score = 0; S.pts = 0; S.streak = 0; S.wrong = []; S.title = quiz.title;
+    show("quiz"); render(); SFX.ready();
+  }
+  function render() {
+    var q = S.qs[S.i]; S.locked = false;
+    $("qnum").textContent = t("q")(S.i + 1, S.qs.length);
+    $("qtext").textContent = q.q;
+    $("progBar").style.width = (S.i / S.qs.length * 100) + "%";
+    $("pts").textContent = S.pts;
+    var st = $("streak");
+    if (S.streak >= 2) { st.textContent = t("streak")(S.streak); st.classList.add("on"); } else st.classList.remove("on");
+    var box = $("opts"); box.textContent = "";
+    q.options.forEach(function (txt, i) {
+      var b = el("button", "opt"); b.type = "button";
+      b.appendChild(el("span", "l", t("letters")[i] || String(i + 1))); b.appendChild(el("span", "", txt));
+      b.onclick = function () { choose(i, b); };
+      box.appendChild(b);
+    });
+    $("fbBox").hidden = true; $("btnNext").hidden = true;
+  }
+  function choose(i, btn) {
+    if (S.locked) return; S.locked = true; SFX.pick(i);
+    var q = S.qs[S.i], kids = $("opts").children, ok = i === q.answer;
+    for (var k = 0; k < kids.length; k++) kids[k].disabled = true;
+    kids[q.answer].classList.add("ok");
+    var fb = $("fb");
+    if (ok) {
+      S.score++; S.streak++; S.pts += 10 + (S.streak >= 3 ? 5 : 0);
+      fb.className = "fb ok"; $("fbH").textContent = pick(t("right"));
+      SFX.right(S.streak); var r = btn.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 18);
+    } else {
+      btn.classList.add("bad"); S.streak = 0; SFX.wrong();
+      S.wrong.push({ q: q.q, mine: q.options[i], right: q.options[q.answer], why: q.why });
+      fb.className = "fb bad"; $("fbH").textContent = pick(t("wrong"));
+    }
+    $("fbP").textContent = q.why || (t("correct") + q.options[q.answer]);
+    $("pts").textContent = S.pts;
+    $("fbBox").hidden = false; $("btnNext").hidden = false;
+    $("btnNext").textContent = S.i === S.qs.length - 1 ? t("see") : t("next");
+    $("btnNext").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+  $("btnNext").onclick = function () {
+    if (tts) tts.stop(); SFX.next();
+    if (S.i === S.qs.length - 1) return finish();
+    S.i++; render(); window.scrollTo(0, 0);
+  };
+  $("btnQuit").onclick = function () { if (tts) tts.stop(); show("home"); };
+  $("btnSay").onclick = function () {
+    if (!tts || !soundOn) return; var q = S.qs[S.i];
+    tts.speak(q.q + ". " + q.options.join(". "), { language: lang }).catch(function () {});
+  };
+
+  // ---------- result
+  function finish() {
+    $("progBar").style.width = "100%";
+    var n = S.qs.length, pct = Math.round(S.score / n * 100);
+    show("result");
+    $("resScore").textContent = S.score + "/" + n; $("resPct").textContent = pct + "%";
+    var stars = pct >= 90 ? 3 : pct >= 60 ? 2 : pct >= 30 ? 1 : 0;
+    $("stars").innerHTML = [0, 1, 2].map(function (i) { return starSvg(i < stars); }).join("");
+    $("resTitle").textContent = t("titles")[pct >= 90 ? 0 : pct >= 60 ? 1 : pct >= 30 ? 2 : 3];
+    $("resMsg").textContent = S.wrong.length ? t("msgWrong") : t("msgPerfect");
+    var fg = $("ringFg"); fg.style.strokeDashoffset = "326.7";
+    requestAnimationFrame(function () { requestAnimationFrame(function () { fg.style.strokeDashoffset = String(326.7 * (1 - pct / 100)); }); });
+    var rv = $("review"); rv.textContent = "";
+    if (S.wrong.length) {
+      rv.appendChild(el("h3", "", t("review")));
+      S.wrong.forEach(function (w) {
+        var d = el("div", "rv");
+        d.appendChild(el("div", "", w.q));
+        d.appendChild(el("div", "w", t("yours") + w.mine));
+        d.appendChild(el("div", "a", t("correct") + w.right));
+        if (w.why) d.appendChild(el("div", "muted", w.why));
+        rv.appendChild(d);
+      });
+    }
+    var prev = parseInt(store("qc-best") || "0", 10);
+    if (S.pts > prev) store("qc-best", String(S.pts));
+    showBest();
+    SFX.finish(stars);
+    if (stars >= 2) setTimeout(function () { burst(innerWidth / 2, 160, 36); }, 500);
+  }
+  $("btnAgain").onclick = function () { if (S.last) start(S.last); else show("home"); };
+  $("btnNew").onclick = function () { show("home"); };
+})();
+</script>
