@@ -17,7 +17,10 @@ export default {
   async fetch(req, env) {
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
     if (req.method !== "POST") return reply({ error: "method_not_allowed" }, 405);
-    if (!env.GEMINI_API_KEY) return reply({ error: "server_not_configured" }, 500);
+    // Accept the key even if its name was typed slightly differently (e.g. gemini_api_key, GOOGLE_API_KEY).
+    const keyName = ["GEMINI_API_KEY", ...Object.keys(env)].find((k) => /gemini|google/i.test(k) && typeof env[k] === "string" && env[k].trim());
+    const apiKey = keyName ? env[keyName].trim() : "";
+    if (!apiKey) return reply({ error: "server_not_configured", detail: "worker sees: " + (Object.keys(env).join(", ") || "nothing") }, 500);
     if (env.APP_KEY && req.headers.get("x-app-key") !== env.APP_KEY) return reply({ error: "forbidden" }, 403);
 
     let b;
@@ -42,7 +45,7 @@ export default {
     const model = env.GEMINI_MODEL || "gemini-2.5-flash";
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
-      headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" },
+      headers: { "x-goog-api-key": apiKey, "content-type": "application/json" },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: image } }] }],
         generationConfig: { responseMimeType: "application/json", temperature: 0.7 },
