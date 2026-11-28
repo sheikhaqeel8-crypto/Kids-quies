@@ -1,6 +1,6 @@
 <title>Quiz Camera</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Hind:wght@500;600&family=Nunito:wght@600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Noto+Nastaliq+Urdu:wght@500;700&family=Nunito:wght@600;800&display=swap">
 <style>
 /* Layout: one phone-width column, one screen at a time (home → reading → quiz → result). */
 :root {
@@ -18,8 +18,8 @@
   --bad: #d63a40;
   --bad-bg: #fde3e3;
   --sky: #2f8fbf;
-  --font-display: "Baloo 2", "Hind", system-ui, sans-serif;
-  --font-body: "Nunito", "Hind", system-ui, sans-serif;
+  --font-display: "Baloo 2", system-ui, sans-serif;
+  --font-body: "Nunito", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -37,6 +37,18 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+html[lang="ur"] { --font-display: "Noto Nastaliq Urdu", "Noto Naskh Arabic", serif; --font-body: "Noto Nastaliq Urdu", "Noto Naskh Arabic", serif; }
+html[lang="ur"] body { line-height: 2; font-size: 16px; }
+html[lang="ur"] h1, html[lang="ur"] h2, html[lang="ur"] h3, html[lang="ur"] .qtext { line-height: 1.9; }
+html[lang="ur"] .btn, html[lang="ur"] .seg button, html[lang="ur"] .opt, html[lang="ur"] .chip { line-height: 1.7; }
+html[lang="ur"] .hero h1 { font-size: 24px; }
+html[lang="ur"] .qtext { font-size: 20px; }
+.lang { display: inline-flex; border: 2px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--card); }
+.lang button { border: 0; background: transparent; padding: 3px 12px; font-weight: 800; font-size: 14px; font-family: "Nunito", "Noto Nastaliq Urdu", sans-serif; line-height: 1.6; }
+.lang button[aria-pressed="true"] { background: var(--sky); color: #fff; }
+:root[data-theme="dark"] .lang button[aria-pressed="true"] { color: #06222f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lang button[aria-pressed="true"] { color: #06222f; } }
+[dir="rtl"] .page { border-radius: 18px 6px 6px 18px; box-shadow: inset -8px 0 0 -4px var(--line); }
 html, body { min-height: 100%; }
 body {
   background: var(--bg); color: var(--ink);
@@ -108,7 +120,7 @@ p { margin: 0; }
 .say { border: 2px solid var(--line); background: var(--bg); border-radius: 999px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; }
 .say svg { width: 18px; height: 18px; }
 .opts { display: flex; flex-direction: column; gap: 10px; }
-.opt { display: grid; grid-template-columns: 38px 1fr; gap: 12px; align-items: center; text-align: left; background: var(--card); border: 2px solid var(--line); box-shadow: 0 4px 0 var(--line); border-radius: 16px; padding: 10px 14px 10px 10px; font-size: 18px; min-width: 0; overflow-wrap: anywhere; }
+.opt { display: grid; grid-template-columns: 38px 1fr; gap: 12px; align-items: center; text-align: start; background: var(--card); border: 2px solid var(--line); box-shadow: 0 4px 0 var(--line); border-radius: 16px; padding-block: 10px; padding-inline: 10px 14px; font-size: 18px; min-width: 0; overflow-wrap: anywhere; }
 .opt .l { width: 38px; height: 38px; border-radius: 12px; background: var(--bg); display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; }
 .opt:not([disabled]):active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
 .opt.ok { background: var(--ok-bg); border-color: var(--ok); box-shadow: 0 4px 0 var(--ok); }
@@ -140,13 +152,13 @@ p { margin: 0; }
 .stars .on:nth-child(2) { animation-delay: .15s; }
 .stars .on:nth-child(3) { animation-delay: .3s; }
 @keyframes pop { 0% { transform: scale(0) rotate(-40deg); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
-.review { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 10px; }
+.review { width: 100%; text-align: start; display: flex; flex-direction: column; gap: 10px; }
 .rv { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 16px; overflow-wrap: anywhere; }
 .rv .a { color: var(--ok); font-weight: 800; }
 .rv .w { color: var(--bad); font-weight: 800; }
 
 /* demo book page */
-.page { background: var(--card); border: 2px solid var(--line); border-radius: 6px 18px 18px 6px; padding: 14px 16px 14px 20px; position: relative; font-family: var(--font-display); font-weight: 500; font-size: 15px; line-height: 1.55; box-shadow: inset 8px 0 0 -4px var(--line); }
+.page { background: var(--card); border: 2px solid var(--line); border-radius: 6px 18px 18px 6px; padding-block: 14px; padding-inline: 20px 16px; position: relative; font-family: var(--font-display); font-weight: 500; font-size: 15px; line-height: 1.55; box-shadow: inset 8px 0 0 -4px var(--line); }
 .page b { display: block; font-size: 18px; margin-bottom: 2px; }
 
 /* confetti */
@@ -158,17 +170,20 @@ p { margin: 0; }
 <main class="app">
 
   <!-- HOME -->
-  <section id="s-home" class="app" aria-label="शुरू करें">
+  <section id="s-home" class="app" aria-label="Start">
     <div class="bar">
       <div class="brand">
         <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="7" width="26" height="19" rx="5" fill="var(--brand)"/><rect x="11" y="4" width="10" height="5" rx="2" fill="var(--brand)"/><circle cx="16" cy="16.5" r="6" fill="var(--card)"/><circle cx="16" cy="16.5" r="3.4" fill="var(--sky)"/></svg>
         Quiz Camera
       </div>
-      <span class="chip" id="bestChip" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.7 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z" fill="var(--sun)"/></svg><span id="bestTxt"></span></span>
+      <div class="lang" role="group" aria-label="Language">
+        <button id="lgEn" aria-pressed="true" lang="en" dir="ltr">English</button>
+        <button id="lgUr" aria-pressed="false" lang="ur" dir="rtl">اردو</button>
+      </div>
     </div>
 
     <div class="hero">
-      <svg viewBox="0 0 120 120" role="img" aria-label="उल्लू दोस्त">
+      <svg viewBox="0 0 120 120" role="img" aria-label="Owl friend">
         <ellipse cx="60" cy="108" rx="34" ry="6" fill="var(--line)"/>
         <path d="M24 52c0-24 16-40 36-40s36 16 36 40v26c0 18-14 30-36 30S24 96 24 78z" fill="var(--brand)"/>
         <path d="M30 20l10 14M90 20L80 34" stroke="var(--brand-deep)" stroke-width="7" stroke-linecap="round"/>
@@ -180,88 +195,89 @@ p { margin: 0; }
         <rect x="38" y="88" width="44" height="22" rx="4" fill="var(--sky)"/><path d="M60 88v22" stroke="#fff" stroke-width="2.5"/>
       </svg>
       <div>
-        <h1>किताब का पेज दिखाओ, क्विज़ खेलो!</h1>
-        <p>फोटो खींचो और मैं सवाल बना दूँगा।</p>
+        <h1 data-i18n="heroH"></h1>
+        <p data-i18n="heroP"></p>
       </div>
     </div>
 
-    <div id="noAI" class="notice" hidden>सवाल बनाने वाला हिस्सा इस व्यू में चालू नहीं है। नीचे डेमो क्विज़ चलाकर देखें।</div>
+    <div id="noAI" class="notice" hidden></div>
 
     <div class="panel">
       <button class="btn btn-main" id="btnCam">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>
-        कैमरा खोलो
+        <span data-i18n="cam"></span>
       </button>
-      <button class="btn btn-soft" id="btnGal">गैलरी से फोटो चुनो</button>
+      <button class="btn btn-soft" id="btnGal" data-i18n="gal"></button>
       <input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
       <input type="file" id="fileGal" accept="image/*" hidden>
 
       <div class="opt-group">
-        <div class="lab">कितने सवाल?</div>
+        <div class="lab" data-i18n="lblN"></div>
         <div class="seg" data-key="n"><button aria-pressed="true" data-v="5">5</button><button aria-pressed="false" data-v="10">10</button><button aria-pressed="false" data-v="15">15</button></div>
       </div>
       <div class="opt-group">
-        <div class="lab">मुश्किल कितनी?</div>
-        <div class="seg" data-key="diff"><button aria-pressed="false" data-v="आसान">आसान</button><button aria-pressed="true" data-v="मध्यम">मध्यम</button><button aria-pressed="false" data-v="कठिन">कठिन</button></div>
+        <div class="lab" data-i18n="lblD"></div>
+        <div class="seg" data-key="diff"><button aria-pressed="false" data-v="easy" data-i18n="easy"></button><button aria-pressed="true" data-v="medium" data-i18n="med"></button><button aria-pressed="false" data-v="hard" data-i18n="hard"></button></div>
       </div>
       <div class="opt-group">
-        <div class="lab">कौन सी क्लास?</div>
+        <div class="lab" data-i18n="lblL"></div>
         <div class="seg" data-key="level"><button aria-pressed="false" data-v="1-3">1–3</button><button aria-pressed="true" data-v="4-5">4–5</button><button aria-pressed="false" data-v="6-8">6–8</button></div>
       </div>
     </div>
 
-    <div class="steps" aria-label="कैसे काम करता है">
-      <div><b>1</b>पेज की फोटो खींचो</div>
-      <div><b>2</b>सवाल अपने आप बनते हैं</div>
-      <div><b>3</b>खेलो, स्टार जीतो</div>
+    <div class="steps">
+      <div><b>1</b><span data-i18n="s1"></span></div>
+      <div><b>2</b><span data-i18n="s2"></span></div>
+      <div><b>3</b><span data-i18n="s3"></span></div>
     </div>
 
     <div class="opt-group">
-      <div class="lab">अभी देखना हो तो, यह पेज आज़माओ</div>
-      <div class="page"><b>सौरमंडल</b>सूरज हमारे सौरमंडल का केंद्र है। इसके चारों ओर आठ ग्रह घूमते हैं। बुध सूरज के सबसे पास है और नेपच्यून सबसे दूर। पृथ्वी ही ऐसा ग्रह है जहाँ जीवन मिलता है। मंगल को लाल ग्रह कहते हैं।</div>
-      <button class="btn btn-soft" id="btnDemo">इस पेज का डेमो क्विज़ खेलो</button>
+      <div class="lab" data-i18n="tryLab"></div>
+      <div class="page"><b data-i18n="pgT"></b><span data-i18n="pgX"></span></div>
+      <button class="btn btn-soft" id="btnDemo" data-i18n="demoBtn"></button>
     </div>
+    <span class="chip" id="bestChip" hidden style="align-self:center"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.7 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z" fill="var(--sun)"/></svg><span id="bestTxt"></span></span>
   </section>
 
   <!-- READING -->
   <section id="s-read" class="app read" hidden aria-live="polite">
-    <div class="photo" id="thumb" role="img" aria-label="आपके पेज की फोटो"></div>
-    <h2 id="readMsg">पेज पढ़ रहा हूँ…</h2>
-    <p class="muted">इसमें कुछ सेकंड लग सकते हैं।</p>
-    <button class="btn btn-soft" id="btnStop">रुको, वापस जाओ</button>
+    <div class="photo" id="thumb" role="img"></div>
+    <h2 id="readMsg"></h2>
+    <p class="muted" data-i18n="wait"></p>
+    <button class="btn btn-soft" id="btnStop" data-i18n="back"></button>
   </section>
 
   <!-- QUIZ -->
   <section id="s-quiz" class="app" hidden>
     <div class="qtop">
-      <button class="x" id="btnQuit" aria-label="क्विज़ छोड़ो"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
-      <div class="prog" role="progressbar" aria-label="प्रगति"><i id="progBar"></i></div>
+      <button class="x" id="btnQuit" aria-label="Quit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+      <div class="prog" role="progressbar"><i id="progBar"></i></div>
       <span class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.7 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z" fill="var(--sun)"/></svg><span id="pts">0</span></span>
     </div>
     <div class="qcard">
-      <div class="qnum"><span id="qnum">सवाल 1 / 5</span><span class="chip streak" id="streak"></span></div>
+      <div class="qnum"><span id="qnum"></span><span class="chip streak" id="streak"></span></div>
       <p class="qtext" id="qtext"></p>
-      <div><button class="say" id="btnSay" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7"/></svg>सुनो</button></div>
+      <div><button class="say" id="btnSay" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7"/></svg><span data-i18n="say"></span></button></div>
     </div>
     <div class="opts" id="opts"></div>
     <div id="fbBox" hidden>
       <div class="fb" id="fb"><h3 id="fbH"></h3><p id="fbP"></p></div>
     </div>
-    <button class="btn btn-main" id="btnNext" hidden>अगला सवाल</button>
+    <button class="btn btn-main" id="btnNext" hidden></button>
   </section>
 
   <!-- RESULT -->
   <section id="s-result" class="app result" hidden>
-    <h2 id="resTitle">शाबाश!</h2>
-    <div class="ring">
+    <h2 id="resTitle"></h2>
+    <div class="ring" dir="ltr">
       <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="12"/><circle id="ringFg" cx="60" cy="60" r="52" fill="none" stroke="var(--ok)" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" style="transition: stroke-dashoffset 1s .2s"/></svg>
       <div class="t"><span id="resScore">0/0</span><small id="resPct"></small></div>
     </div>
     <div class="stars" id="stars" aria-hidden="true"></div>
     <p id="resMsg" class="muted"></p>
     <div class="row2" style="width:100%">
-      <button class="btn btn-soft" id="btnAgain">फिर से खेलो</button>
-      <button class="btn btn-main" id="btnNew" style="font-size:18px">नया पेज</button>
+      <button class="btn btn-soft" id="btnAgain" data-i18n="again"></button>
+      <button class="btn btn-main" id="btnNew" style="font-size:18px" data-i18n="newPage"></button>
     </div>
     <div class="review" id="review"></div>
   </section>
@@ -270,28 +286,81 @@ p { margin: 0; }
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var DEMO = {
-    title: "सौरमंडल",
-    questions: [
-      { q: "हमारे सौरमंडल का केंद्र क्या है?", options: ["सूरज", "चाँद", "पृथ्वी", "मंगल"], answer: 0, why: "सूरज सौरमंडल के बीच में है और सारे ग्रह उसी के चारों ओर घूमते हैं।" },
-      { q: "सूरज के चारों ओर कितने ग्रह घूमते हैं?", options: ["सात", "आठ", "नौ", "दस"], answer: 1, why: "पेज के अनुसार आठ ग्रह सूरज के चारों ओर घूमते हैं।" },
-      { q: "सूरज के सबसे पास कौन सा ग्रह है?", options: ["शुक्र", "पृथ्वी", "बुध", "नेपच्यून"], answer: 2, why: "बुध सूरज के सबसे पास है। नेपच्यून सबसे दूर है।" },
-      { q: "किस ग्रह पर जीवन मिलता है?", options: ["मंगल", "पृथ्वी", "बुध", "नेपच्यून"], answer: 1, why: "पृथ्वी ही ऐसा ग्रह है जहाँ जीवन मिलता है।" },
-      { q: "किस ग्रह को लाल ग्रह कहते हैं?", options: ["शुक्र", "बुध", "पृथ्वी", "मंगल"], answer: 3, why: "मंगल का रंग लाल दिखता है, इसलिए उसे लाल ग्रह कहते हैं।" }
-    ]
+  var T = {
+    en: {
+      heroH: "Show a book page. Play a quiz!", heroP: "Snap a photo and I will make the questions.",
+      cam: "Open camera", gal: "Choose from gallery", lblN: "How many questions?", lblD: "How hard?", lblL: "Which class?",
+      easy: "Easy", med: "Medium", hard: "Hard", s1: "Snap a book page", s2: "Questions appear by themselves", s3: "Play and win stars",
+      tryLab: "Want to try it now? Use this page", pgT: "The Solar System",
+      pgX: "The Sun is at the centre of our solar system. Eight planets travel around it. Mercury is closest to the Sun and Neptune is the farthest. Earth is the only planet where life is found. Mars is called the Red Planet.",
+      demoBtn: "Play the demo quiz",
+      noAI: "The question maker is not available in this view. Try the demo quiz below.",
+      steps: ["Reading the page…", "Finding the key facts…", "Making fun questions…", "Almost ready!"],
+      wait: "This can take a few seconds.", back: "Stop and go back", say: "Listen",
+      q: function (i, n) { return "Question " + i + " of " + n; }, streak: function (n) { return "Streak " + n; },
+      next: "Next question", see: "See results",
+      right: ["Great job!", "Spot on!", "You nailed it!", "Awesome!"], wrong: ["No worries!", "So close!", "Next one for sure!"],
+      correct: "Correct answer: ", yours: "Your answer: ",
+      titles: ["You are a champion!", "Very well done!", "Good try!", "Let us read it again!"],
+      msgWrong: "Read the page again and play once more. See below where you slipped.", msgPerfect: "Every answer correct! You know this page by heart.",
+      again: "Play again", newPage: "New page", review: "Review these", best: "Best score ",
+      letters: ["A", "B", "C", "D"], myPage: "Your page",
+      eNoText: "I could not find readable text in this photo. Hold the page flat, use good light and try again.",
+      eNo: "Permission to make questions was not given. Allow it and try again.", eRate: "Too many tries in a short time. Please wait a little and try again.",
+      eImg: "This photo could not be opened. Choose a different photo.", eJson: "The questions did not come out right. Please try once more.", eGen: "Something went wrong. Please try once more.",
+      langName: "English", level: "Class ", diffs: { easy: "easy", medium: "medium", hard: "hard" }
+    },
+    ur: {
+      heroH: "کتاب کا صفحہ دکھاؤ، کوئز کھیلو!", heroP: "تصویر کھینچو اور میں سوال بنا دوں گا۔",
+      cam: "کیمرہ کھولو", gal: "گیلری سے تصویر چنو", lblN: "کتنے سوال؟", lblD: "کتنا مشکل؟", lblL: "کون سی جماعت؟",
+      easy: "آسان", med: "درمیانہ", hard: "مشکل", s1: "کتاب کے صفحے کی تصویر کھینچو", s2: "سوال خود بن جاتے ہیں", s3: "کھیلو اور ستارے جیتو",
+      tryLab: "ابھی آزمانا ہو تو یہ صفحہ دیکھو", pgT: "نظامِ شمسی",
+      pgX: "سورج ہمارے نظامِ شمسی کا مرکز ہے۔ اس کے گرد آٹھ سیارے گھومتے ہیں۔ عطارد سورج کے سب سے قریب اور نیپچون سب سے دور ہے۔ زمین واحد سیارہ ہے جہاں زندگی ملتی ہے۔ مریخ کو سرخ سیارہ کہتے ہیں۔",
+      demoBtn: "ڈیمو کوئز کھیلو",
+      noAI: "سوال بنانے والا حصہ اس ویو میں چالو نہیں ہے۔ نیچے ڈیمو کوئز چلا کر دیکھیں۔",
+      steps: ["صفحہ پڑھ رہا ہوں…", "اہم باتیں ڈھونڈ رہا ہوں…", "مزے دار سوال بنا رہا ہوں…", "بس تیار ہے!"],
+      wait: "اس میں کچھ سیکنڈ لگ سکتے ہیں۔", back: "رکو، واپس جاؤ", say: "سنو",
+      q: function (i, n) { return "سوال " + i + " / " + n; }, streak: function (n) { return "مسلسل " + n; },
+      next: "اگلا سوال", see: "نتیجہ دیکھو",
+      right: ["شاباش!", "واہ، بالکل صحیح!", "کمال کر دیا!", "زبردست!"], wrong: ["کوئی بات نہیں!", "تقریباً ٹھیک تھا!", "اگلی بار پکا!"],
+      correct: "صحیح جواب: ", yours: "تمہارا جواب: ",
+      titles: ["تم چیمپیئن ہو!", "بہت خوب!", "اچھی کوشش!", "چلو پھر سے پڑھتے ہیں!"],
+      msgWrong: "صفحہ دوبارہ پڑھ کر پھر کھیلو۔ نیچے دیکھو کہاں غلطی ہوئی۔", msgPerfect: "سارے جواب صحیح! صفحہ تمہیں پورا یاد ہے۔",
+      again: "پھر سے کھیلو", newPage: "نیا صفحہ", review: "انہیں دہراؤ", best: "بہترین اسکور ",
+      letters: ["ا", "ب", "پ", "ت"], myPage: "آپ کا صفحہ",
+      eNoText: "اس تصویر میں پڑھنے کے قابل متن نہیں ملا۔ صفحہ سیدھا رکھ کر، روشنی میں دوبارہ تصویر لیں۔",
+      eNo: "سوال بنانے کی اجازت نہیں ملی۔ اجازت دے کر دوبارہ کوشش کریں۔", eRate: "تھوڑی دیر میں بہت زیادہ کوششیں ہو گئیں۔ کچھ دیر بعد پھر کریں۔",
+      eImg: "یہ تصویر کھل نہیں سکی۔ کوئی اور تصویر چنیں۔", eJson: "سوال ٹھیک سے نہیں بن پائے۔ ایک بار پھر کوشش کریں۔", eGen: "کچھ گڑبڑ ہو گئی۔ ایک بار پھر کوشش کریں۔",
+      langName: "Urdu (اردو, written in Urdu script)", level: "Class ", diffs: { easy: "easy", medium: "medium", hard: "hard" }
+    }
   };
-  var prefs = { n: 5, diff: "मध्यम", level: "4-5" };
+  var DEMO = {
+    en: { title: "The Solar System", questions: [
+      { q: "What is at the centre of our solar system?", options: ["The Sun", "The Moon", "Earth", "Mars"], answer: 0, why: "The Sun is in the middle and all the planets travel around it." },
+      { q: "How many planets travel around the Sun?", options: ["Seven", "Eight", "Nine", "Ten"], answer: 1, why: "The page says eight planets travel around the Sun." },
+      { q: "Which planet is closest to the Sun?", options: ["Venus", "Earth", "Mercury", "Neptune"], answer: 2, why: "Mercury is closest to the Sun. Neptune is the farthest." },
+      { q: "On which planet is life found?", options: ["Mars", "Earth", "Mercury", "Neptune"], answer: 1, why: "Earth is the only planet where life is found." },
+      { q: "Which planet is called the Red Planet?", options: ["Venus", "Mercury", "Earth", "Mars"], answer: 3, why: "Mars looks red, so it is called the Red Planet." } ] },
+    ur: { title: "نظامِ شمسی", questions: [
+      { q: "ہمارے نظامِ شمسی کا مرکز کیا ہے؟", options: ["سورج", "چاند", "زمین", "مریخ"], answer: 0, why: "سورج نظامِ شمسی کے بیچ میں ہے اور سارے سیارے اسی کے گرد گھومتے ہیں۔" },
+      { q: "سورج کے گرد کتنے سیارے گھومتے ہیں؟", options: ["سات", "آٹھ", "نو", "دس"], answer: 1, why: "صفحے کے مطابق آٹھ سیارے سورج کے گرد گھومتے ہیں۔" },
+      { q: "سورج کے سب سے قریب کون سا سیارہ ہے؟", options: ["زہرہ", "زمین", "عطارد", "نیپچون"], answer: 2, why: "عطارد سورج کے سب سے قریب ہے۔ نیپچون سب سے دور ہے۔" },
+      { q: "کس سیارے پر زندگی ملتی ہے؟", options: ["مریخ", "زمین", "عطارد", "نیپچون"], answer: 1, why: "زمین واحد سیارہ ہے جہاں زندگی ملتی ہے۔" },
+      { q: "کس سیارے کو سرخ سیارہ کہتے ہیں؟", options: ["زہرہ", "عطارد", "زمین", "مریخ"], answer: 3, why: "مریخ سرخ دکھائی دیتا ہے، اس لیے اسے سرخ سیارہ کہتے ہیں۔" } ] }
+  };
+  var lang = "en";
+  var prefs = { n: 5, diff: "medium", level: "4-5" };
   var S = { qs: [], i: 0, score: 0, pts: 0, streak: 0, wrong: [], title: "", locked: false, last: null };
   var sample = null, tts = null, ctl = null, stepTimer = null;
+  function t(k) { return T[lang][k]; }
 
-  // ---------- helpers
   function show(name) {
     ["home", "read", "quiz", "result"].forEach(function (s) { $("s-" + s).hidden = s !== name; });
     window.scrollTo(0, 0);
   }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
-  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   function burst(x, y, n) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -307,7 +376,20 @@ p { margin: 0; }
     return '<svg class="' + (on ? "on" : "off") + '" viewBox="0 0 24 24"><path d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.7 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z" fill="var(--sun)" stroke="#e2a400" stroke-width="1" stroke-linejoin="round"/></svg>';
   }
 
-  // ---------- home setup
+  // ---------- language
+  function applyLang() {
+    var root = document.documentElement;
+    root.lang = lang; root.dir = lang === "ur" ? "rtl" : "ltr";
+    document.querySelectorAll("[data-i18n]").forEach(function (n) { n.textContent = t(n.dataset.i18n); });
+    $("lgEn").setAttribute("aria-pressed", String(lang === "en")); $("lgUr").setAttribute("aria-pressed", String(lang === "ur"));
+    $("thumb").setAttribute("aria-label", t("myPage"));
+    if (!sample && sampleChecked) $("noAI").textContent = t("noAI");
+    showBest();
+  }
+  function setLang(l) { lang = l; store("qc-lang", l); applyLang(); }
+  $("lgEn").onclick = function () { setLang("en"); };
+  $("lgUr").onclick = function () { setLang("ur"); };
+
   document.querySelectorAll(".seg").forEach(function (g) {
     g.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return;
@@ -317,68 +399,58 @@ p { margin: 0; }
   });
   function showBest() {
     var b = store("qc-best");
-    if (b) { $("bestTxt").textContent = "सबसे अच्छा " + b; $("bestChip").hidden = false; }
+    if (b) { $("bestTxt").textContent = t("best") + b; $("bestChip").hidden = false; }
   }
-  showBest();
   $("btnCam").onclick = function () { $("fileCam").click(); };
   $("btnGal").onclick = function () { $("fileGal").click(); };
   $("fileCam").onchange = $("fileGal").onchange = function (e) {
     var f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) fromPhoto(f);
   };
-  $("btnDemo").onclick = function () { S.last = null; start(DEMO); };
+  $("btnDemo").onclick = function () { $("noAI").hidden = true; start(DEMO[lang]); };
 
   // ---------- Claude hookup
+  var sampleChecked = false;
   (async function () {
     try {
-      if (window.claude && claude.use) {
-        sample = await claude.use("sample");
-        tts = await claude.use("tts");
-      }
+      if (window.claude && claude.use) { sample = await claude.use("sample"); tts = await claude.use("tts"); }
     } catch (e) { sample = null; }
-    if (!sample) { $("noAI").hidden = false; $("btnCam").disabled = true; $("btnGal").disabled = true; }
+    sampleChecked = true;
+    if (!sample) { $("noAI").textContent = t("noAI"); $("noAI").hidden = false; $("btnCam").disabled = true; $("btnGal").disabled = true; }
     if (tts) $("btnSay").hidden = false;
   })();
+  var l0 = store("qc-lang"); lang = l0 === "ur" ? "ur" : "en"; applyLang();
 
   // ---------- photo → quiz
   function readSteps() {
-    var m = ["पेज पढ़ रहा हूँ…", "ज़रूरी बातें ढूँढ रहा हूँ…", "मज़ेदार सवाल बना रहा हूँ…", "बस तैयार है!"], i = 0;
-    $("readMsg").textContent = m[0];
+    var m = t("steps"), i = 0; $("readMsg").textContent = m[0];
     stepTimer = setInterval(function () { i = Math.min(i + 1, m.length - 1); $("readMsg").textContent = m[i]; }, 3500);
   }
   function stopSteps() { clearInterval(stepTimer); }
-  function fail(msg) {
-    stopSteps(); show("home");
-    $("noAI").textContent = msg; $("noAI").hidden = false;
-  }
+  function fail(msg) { stopSteps(); show("home"); $("noAI").textContent = msg; $("noAI").hidden = false; }
   async function fromPhoto(file) {
     if (!sample) return;
-    var url = URL.createObjectURL(file);
-    $("thumb").style.backgroundImage = "url(" + url + ")";
-    show("read"); readSteps();
-    $("noAI").hidden = true;
+    $("thumb").style.backgroundImage = "url(" + URL.createObjectURL(file) + ")";
+    show("read"); readSteps(); $("noAI").hidden = true;
     ctl = new AbortController();
+    var L = T[lang];
     var prompt =
-      "आप बच्चों के लिए क्विज़ बनाने वाले दोस्ताना शिक्षक हैं। साथ में एक किताब के पेज की फोटो है। " +
-      "सिर्फ़ उसी पेज में लिखी जानकारी से " + prefs.n + " बहुविकल्पीय सवाल बनाइए। " +
-      "सवाल और जवाब उसी भाषा में लिखिए जिसमें पेज लिखा है। कक्षा " + prefs.level + " के बच्चों के लिए, कठिनाई: " + prefs.diff + "। " +
-      "हर सवाल में ठीक 4 विकल्प हों, सिर्फ़ एक सही। सवाल छोटे और साफ़ हों। 'why' में एक आसान वाक्य में बताइए कि जवाब क्यों सही है। " +
-      "अगर फोटो में पढ़ने लायक पाठ नहीं है तो questions को खाली सूची रखिए। " +
-      'सिर्फ़ JSON लौटाइए: {"title":"पेज का विषय","questions":[{"q":"...","options":["..","..","..",".."],"answer":0,"why":"..."}]} जहाँ answer सही विकल्प का क्रम (0 से 3) है।';
+      "You are a friendly teacher who writes quizzes for children. The attached image is a photo of a book page. " +
+      "Write " + prefs.n + " multiple-choice questions using ONLY the information on that page. " +
+      "Write the questions, options and explanations in " + L.langName + ", translating from the page if the page is in another language. " +
+      "Target children in class " + prefs.level + ", difficulty: " + L.diffs[prefs.diff] + ". " +
+      "Each question has exactly 4 options and exactly one correct one. Keep questions short and clear. " +
+      "In 'why' give one simple sentence explaining why the answer is correct. " +
+      "If the photo has no readable text, return an empty questions list. " +
+      'Reply with only JSON: {"title":"topic of the page","questions":[{"q":"...","options":["..","..","..",".."],"answer":0,"why":"..."}]} where answer is the 0-based index of the correct option.';
     try {
       var data = await sample.json(prompt, { images: file, signal: ctl.signal });
       var qs = clean(data);
-      if (!qs.length) return fail("इस फोटो में पढ़ने लायक पाठ नहीं मिला। पेज सीधा रखकर, रोशनी में दोबारा फोटो लें।");
-      stopSteps();
-      start({ title: (data && data.title) || "आपका पेज", questions: qs });
+      if (!qs.length) return fail(L.eNoText);
+      stopSteps(); start({ title: (data && data.title) || L.myPage, questions: qs });
     } catch (e) {
       if (e && e.code === "cancelled") return;
-      var m = {
-        not_granted: "सवाल बनाने की इजाज़त नहीं मिली। इजाज़त देकर दोबारा कोशिश करें।",
-        rate_limited: "अभी बहुत ज़्यादा कोशिशें हो गईं। थोड़ी देर बाद फिर करें।",
-        image_rejected: "यह फोटो खुल नहीं पाई। कोई दूसरी फोटो चुनें।",
-        invalid_json: "सवाल ठीक से नहीं बन पाए। एक बार फिर कोशिश करें।"
-      };
-      fail(m[e && e.code] || "कुछ गड़बड़ हो गई। एक बार फिर कोशिश करें।");
+      var m = { not_granted: L.eNo, rate_limited: L.eRate, image_rejected: L.eImg, invalid_json: L.eJson };
+      fail(m[e && e.code] || L.eGen);
     }
   }
   $("btnStop").onclick = function () { if (ctl) ctl.abort(); stopSteps(); show("home"); };
@@ -406,16 +478,16 @@ p { margin: 0; }
   }
   function render() {
     var q = S.qs[S.i]; S.locked = false;
-    $("qnum").firstChild && ($("qnum").firstChild.textContent = "सवाल " + (S.i + 1) + " / " + S.qs.length);
+    $("qnum").textContent = t("q")(S.i + 1, S.qs.length);
     $("qtext").textContent = q.q;
     $("progBar").style.width = (S.i / S.qs.length * 100) + "%";
     $("pts").textContent = S.pts;
     var st = $("streak");
-    if (S.streak >= 2) { st.textContent = "लगातार " + S.streak; st.classList.add("on"); } else st.classList.remove("on");
+    if (S.streak >= 2) { st.textContent = t("streak")(S.streak); st.classList.add("on"); } else st.classList.remove("on");
     var box = $("opts"); box.textContent = "";
-    q.options.forEach(function (t, i) {
+    q.options.forEach(function (txt, i) {
       var b = el("button", "opt"); b.type = "button";
-      b.appendChild(el("span", "l", "अबसद"[i] || String(i + 1))); b.appendChild(el("span", "", t));
+      b.appendChild(el("span", "l", t("letters")[i] || String(i + 1))); b.appendChild(el("span", "", txt));
       b.onclick = function () { choose(i, b); };
       box.appendChild(b);
     });
@@ -429,18 +501,17 @@ p { margin: 0; }
     var fb = $("fb");
     if (ok) {
       S.score++; S.streak++; S.pts += 10 + (S.streak >= 3 ? 5 : 0);
-      fb.className = "fb ok"; $("fbH").textContent = pick(["शाबाश!", "वाह, एकदम सही!", "कमाल कर दिया!", "ज़बरदस्त!"]);
+      fb.className = "fb ok"; $("fbH").textContent = pick(t("right"));
       var r = btn.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 18);
     } else {
       btn.classList.add("bad"); S.streak = 0;
       S.wrong.push({ q: q.q, mine: q.options[i], right: q.options[q.answer], why: q.why });
-      fb.className = "fb bad"; $("fbH").textContent = pick(["कोई बात नहीं!", "लगभग था!", "अगली बार पक्का!"]);
+      fb.className = "fb bad"; $("fbH").textContent = pick(t("wrong"));
     }
-    $("fbP").textContent = q.why || ("सही जवाब: " + q.options[q.answer]);
+    $("fbP").textContent = q.why || (t("correct") + q.options[q.answer]);
     $("pts").textContent = S.pts;
-    $("fbBox").hidden = false;
-    $("btnNext").hidden = false;
-    $("btnNext").textContent = S.i === S.qs.length - 1 ? "नतीजा देखो" : "अगला सवाल";
+    $("fbBox").hidden = false; $("btnNext").hidden = false;
+    $("btnNext").textContent = S.i === S.qs.length - 1 ? t("see") : t("next");
     $("btnNext").scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
   $("btnNext").onclick = function () {
@@ -451,7 +522,7 @@ p { margin: 0; }
   $("btnQuit").onclick = function () { if (tts) tts.stop(); show("home"); };
   $("btnSay").onclick = function () {
     if (!tts) return; var q = S.qs[S.i];
-    tts.speak(q.q + ". " + q.options.join(". ")).catch(function () {});
+    tts.speak(q.q + ". " + q.options.join(". "), { language: lang }).catch(function () {});
   };
 
   // ---------- result
@@ -462,20 +533,18 @@ p { margin: 0; }
     $("resScore").textContent = S.score + "/" + n; $("resPct").textContent = pct + "%";
     var stars = pct >= 90 ? 3 : pct >= 60 ? 2 : pct >= 30 ? 1 : 0;
     $("stars").innerHTML = [0, 1, 2].map(function (i) { return starSvg(i < stars); }).join("");
-    $("resTitle").textContent = pct >= 90 ? "तुम चैंपियन हो!" : pct >= 60 ? "बहुत बढ़िया!" : pct >= 30 ? "अच्छी कोशिश!" : "चलो फिर से पढ़ते हैं!";
-    $("resMsg").textContent = S.wrong.length
-      ? "पेज दोबारा पढ़कर फिर खेलो। नीचे देखो कहाँ चूक हुई।"
-      : "सारे जवाब सही! पेज तुम्हें पूरा याद है।";
+    $("resTitle").textContent = t("titles")[pct >= 90 ? 0 : pct >= 60 ? 1 : pct >= 30 ? 2 : 3];
+    $("resMsg").textContent = S.wrong.length ? t("msgWrong") : t("msgPerfect");
     var fg = $("ringFg"); fg.style.strokeDashoffset = "326.7";
     requestAnimationFrame(function () { requestAnimationFrame(function () { fg.style.strokeDashoffset = String(326.7 * (1 - pct / 100)); }); });
     var rv = $("review"); rv.textContent = "";
     if (S.wrong.length) {
-      rv.appendChild(el("h3", "", "इन्हें दोहराओ"));
+      rv.appendChild(el("h3", "", t("review")));
       S.wrong.forEach(function (w) {
         var d = el("div", "rv");
         d.appendChild(el("div", "", w.q));
-        d.appendChild(el("div", "w", "तुम्हारा जवाब: " + w.mine));
-        d.appendChild(el("div", "a", "सही जवाब: " + w.right));
+        d.appendChild(el("div", "w", t("yours") + w.mine));
+        d.appendChild(el("div", "a", t("correct") + w.right));
         if (w.why) d.appendChild(el("div", "muted", w.why));
         rv.appendChild(d);
       });
