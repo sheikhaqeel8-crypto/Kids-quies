@@ -89,7 +89,9 @@ p { margin: 0; }
 
 /* home */
 .hero { display: grid; grid-template-columns: 112px 1fr; gap: 14px; align-items: center; }
-.hero svg { width: 112px; height: 112px; }
+.hero svg { width: 112px; height: 112px; cursor: pointer; }
+.hero svg.bounce { animation: hop .55s; }
+@keyframes hop { 30% { transform: translateY(-14px) rotate(-6deg); } 60% { transform: translateY(0) rotate(4deg); } 80% { transform: translateY(-4px); } }
 .hero h1 { font-size: 28px; }
 .hero p { margin-top: 6px; color: var(--ink-soft); font-size: 16px; }
 @media (max-width: 360px) { .hero { grid-template-columns: 1fr; } .hero svg { margin: 0 auto; } }
@@ -169,7 +171,7 @@ p { margin: 0; }
 /* confetti */
 .dot { position: fixed; width: 10px; height: 10px; border-radius: 3px; pointer-events: none; z-index: 50; animation: fly .9s ease-out forwards; }
 @keyframes fly { to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .dot, .photo::after, .stars .on, .opt.bad { animation: none; } .prog i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .dot, .photo::after, .stars .on, .opt.bad, .hero svg.bounce { animation: none; } .prog i { transition: none; } }
 </style>
 
 <main class="app">
@@ -363,33 +365,94 @@ p { margin: 0; }
   var sample = null, tts = null, ctl = null, stepTimer = null;
   function t(k) { return T[lang][k]; }
 
-  // ---------- sound (synthesized, no audio files)
-  var AC = null, soundOn = store("qc-sound") !== "off";
+  // ---------- sound: synthesized bells and marimba on a pentatonic scale, with a little room reverb
+  var AC = null, MASTER = null, WET = null, soundOn = store("qc-sound") !== "off";
+  var PENT = [261.63, 293.66, 329.63, 392.0, 440.0];
+  function note(d) { return PENT[((d % 5) + 5) % 5] * Math.pow(2, Math.floor(d / 5)); }
   function ctx() {
     try {
-      if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+      if (!AC) {
+        var C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+        AC = new C();
+        var comp = AC.createDynamicsCompressor(); MASTER = AC.createGain(); MASTER.gain.value = 0.9;
+        MASTER.connect(comp); comp.connect(AC.destination);
+        var len = Math.floor(AC.sampleRate * 1.3), buf = AC.createBuffer(2, len, AC.sampleRate);
+        for (var c = 0; c < 2; c++) { var d = buf.getChannelData(c); for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+        var conv = AC.createConvolver(); conv.buffer = buf; WET = AC.createGain(); WET.gain.value = 0.3;
+        WET.connect(conv); conv.connect(MASTER);
+      }
       if (AC.state === "suspended") AC.resume();
       return AC;
     } catch (e) { return null; }
   }
-  function tone(f, at, dur, type, vol, f2) {
-    var c = ctx(); if (!c || !soundOn) return;
-    var o = c.createOscillator(), g = c.createGain(), t0 = c.currentTime + at;
-    o.type = type || "sine"; o.frequency.setValueAtTime(f, t0);
-    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
-    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol || 0.2, t0 + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+  function out(node, send) {
+    node.connect(MASTER);
+    if (send) { var s = AC.createGain(); s.gain.value = send; node.connect(s); s.connect(WET); }
   }
+  function env(g, t0, attack, dur, vol) {
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  }
+  // glassy bell: a fundamental plus a few shorter-lived partials
+  function bell(f, at, dur, vol, send) {
+    var c = ctx(); if (!c || !soundOn) return; var t0 = c.currentTime + at;
+    [[1, 1, 1], [2.01, 0.32, 0.6], [3.0, 0.12, 0.4], [4.17, 0.05, 0.25]].forEach(function (p) {
+      var o = c.createOscillator(), g = c.createGain(); o.type = "sine"; o.frequency.value = f * p[0];
+      env(g, t0, 0.006, dur * p[2], (vol || 0.2) * p[1]); o.connect(g); out(g, send == null ? 0.7 : send);
+      o.start(t0); o.stop(t0 + dur + 0.05);
+    });
+  }
+  // marimba pluck: warm body plus a quick woody click
+  function pluck(f, at, dur, vol, send) {
+    var c = ctx(); if (!c || !soundOn) return; var t0 = c.currentTime + at;
+    [[1, 1, 1, "sine"], [3.9, 0.35, 0.18, "sine"], [2, 0.2, 0.5, "triangle"]].forEach(function (p) {
+      var o = c.createOscillator(), g = c.createGain(); o.type = p[3]; o.frequency.value = f * p[0];
+      env(g, t0, 0.004, (dur || 0.3) * p[2], (vol || 0.28) * p[1]); o.connect(g); out(g, send == null ? 0.35 : send);
+      o.start(t0); o.stop(t0 + (dur || 0.3) + 0.05);
+    });
+  }
+  function air(at, dur, f0, f1, vol, q) {
+    var c = ctx(); if (!c || !soundOn) return; var t0 = c.currentTime + at;
+    var n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    var src = c.createBufferSource(); src.buffer = buf;
+    var f = c.createBiquadFilter(); f.type = "bandpass"; f.Q.value = q || 2; f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    var g = c.createGain(); env(g, t0, dur * 0.35, dur, vol || 0.15);
+    src.connect(f); f.connect(g); out(g, 0.3); src.start(t0); src.stop(t0 + dur + 0.02);
+  }
+  function buzz(p) { try { if (soundOn && navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
   var SFX = {
-    tap: function () { tone(660, 0, 0.07, "sine", 0.12, 880); },
+    tap: function () { pluck(note(8), 0, 0.14, 0.16, 0.15); buzz(8); },
+    select: function (i) { pluck(note(5 + (i || 0)), 0, 0.2, 0.2, 0.25); buzz(8); },
+    pick: function (i) { pluck(note(4 + i * 2), 0, 0.18, 0.22, 0.2); buzz(12); },
     right: function (streak) {
-      tone(523, 0, 0.16, "triangle", 0.22); tone(659, 0.09, 0.16, "triangle", 0.22); tone(784, 0.18, 0.32, "triangle", 0.24);
-      if (streak >= 3) tone(1047, 0.3, 0.4, "triangle", 0.2);
+      var r = 5 + Math.min(streak, 7), at = 0.12;
+      bell(note(r), at, 0.7, 0.2); bell(note(r + 2), at + 0.1, 0.7, 0.2); bell(note(r + 4), at + 0.2, 1.1, 0.24);
+      if (streak >= 3) { bell(note(r + 7), at + 0.34, 0.9, 0.14); bell(note(r + 9), at + 0.44, 1.2, 0.12); air(at + 0.3, 0.5, 3000, 9000, 0.05, 1); }
+      buzz([20, 40, 30]);
     },
-    wrong: function () { tone(262, 0, 0.18, "triangle", 0.22, 220); tone(196, 0.16, 0.3, "triangle", 0.22, 165); },
-    cheer: function () { [523, 659, 784, 1047, 784, 1047, 1319].forEach(function (f, i) { tone(f, i * 0.11, 0.22, "triangle", 0.22); }); },
-    soft: function () { tone(440, 0, 0.2, "triangle", 0.2); tone(523, 0.18, 0.35, "triangle", 0.2); }
+    wrong: function () { var at = 0.12; pluck(note(2), at, 0.34, 0.3, 0.45); pluck(note(0) * 0.94, at + 0.2, 0.55, 0.3, 0.5); buzz(60); },
+    next: function () { air(0, 0.22, 500, 2200, 0.12, 1.5); },
+    ready: function () { [0, 2, 4, 7].forEach(function (d, i) { bell(note(5 + d), i * 0.09, 0.8, 0.16); }); },
+    shutter: function () { air(0, 0.05, 3500, 2500, 0.3, 0.8); air(0.07, 0.07, 2500, 1500, 0.25, 0.8); pluck(120, 0, 0.12, 0.3, 0); buzz(25); },
+    step: function () { bell(note(8 + Math.floor(Math.random() * 5)), 0, 0.9, 0.12, 0.8); },
+    hoot: function () {
+      var c = ctx(); if (!c || !soundOn) return;
+      [0, 0.28].forEach(function (at) {
+        var t0 = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
+        o.type = "sine"; o.frequency.setValueAtTime(460, t0); o.frequency.exponentialRampToValueAtTime(330, t0 + 0.22);
+        env(g, t0, 0.04, 0.26, 0.26); o.connect(g); out(g, 0.3); o.start(t0); o.stop(t0 + 0.3);
+      });
+      buzz([15, 60, 15]);
+    },
+    finish: function (stars) {
+      for (var i = 0; i < stars; i++) { bell(note(10 + i * 2), 0.25 + i * 0.15, 1, 0.2, 0.9); air(0.25 + i * 0.15, 0.25, 4000, 9000, 0.05, 1); }
+      if (stars >= 2) [0, 2, 4, 7, 9, 12].forEach(function (d, i) { bell(note(5 + d), 0.8 + i * 0.1, 1.2, 0.17); });
+      if (stars === 3) { bell(note(17), 1.5, 2, 0.2, 1); bell(note(14), 1.5, 2, 0.16, 1); }
+      if (stars === 0) { pluck(note(3), 0.2, 0.5, 0.25); pluck(note(1), 0.45, 0.8, 0.25); }
+      if (stars === 1) { bell(note(7), 0.25, 1, 0.18); bell(note(9), 0.45, 1.2, 0.18); }
+      buzz(stars ? [30, 40, 30, 40, 60] : 40);
+    }
   };
   function applySound() {
     document.querySelectorAll(".snd").forEach(function (b) {
@@ -402,11 +465,18 @@ p { margin: 0; }
       if (soundOn) SFX.tap(); else if (tts) tts.stop();
     };
   });
-  // generic tap sound for buttons that have no sound of their own
+  // buttons with no sound of their own get a soft pluck; option choices and Next play their own
   document.addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b || b.classList.contains("opt") || b.classList.contains("snd") || b.disabled) return;
-    SFX.tap();
+    var b = e.target.closest("button"); if (!b || b.disabled) return;
+    if (b.classList.contains("opt") || b.classList.contains("snd") || b.id === "btnNext") return;
+    var grp = b.closest(".seg, .lang");
+    if (grp) SFX.select(Array.prototype.indexOf.call(grp.querySelectorAll("button"), b)); else SFX.tap();
   });
+  var owl = document.querySelector(".hero svg");
+  owl.setAttribute("tabindex", "0"); owl.setAttribute("role", "button");
+  function hoot() { SFX.hoot(); owl.classList.remove("bounce"); void owl.getBoundingClientRect(); owl.classList.add("bounce"); }
+  owl.addEventListener("click", hoot);
+  owl.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); hoot(); } });
 
   function show(name) {
     ["home", "read", "quiz", "result"].forEach(function (s) { $("s-" + s).hidden = s !== name; });
@@ -478,14 +548,14 @@ p { margin: 0; }
   // ---------- photo → quiz
   function readSteps() {
     var m = t("steps"), i = 0; $("readMsg").textContent = m[0];
-    stepTimer = setInterval(function () { i = Math.min(i + 1, m.length - 1); $("readMsg").textContent = m[i]; }, 3500);
+    stepTimer = setInterval(function () { i = Math.min(i + 1, m.length - 1); $("readMsg").textContent = m[i]; SFX.step(); }, 3500);
   }
   function stopSteps() { clearInterval(stepTimer); }
   function fail(msg) { stopSteps(); show("home"); $("noAI").textContent = msg; $("noAI").hidden = false; }
   async function fromPhoto(file) {
     if (!sample) return;
     $("thumb").style.backgroundImage = "url(" + URL.createObjectURL(file) + ")";
-    show("read"); readSteps(); $("noAI").hidden = true;
+    show("read"); readSteps(); SFX.shutter(); $("noAI").hidden = true;
     ctl = new AbortController();
     var L = T[lang];
     var prompt =
@@ -529,7 +599,7 @@ p { margin: 0; }
       return { q: q.q, options: idx.map(function (i) { return q.options[i]; }), answer: idx.indexOf(q.answer), why: q.why };
     });
     S.i = 0; S.score = 0; S.pts = 0; S.streak = 0; S.wrong = []; S.title = quiz.title;
-    show("quiz"); render();
+    show("quiz"); render(); SFX.ready();
   }
   function render() {
     var q = S.qs[S.i]; S.locked = false;
@@ -549,7 +619,7 @@ p { margin: 0; }
     $("fbBox").hidden = true; $("btnNext").hidden = true;
   }
   function choose(i, btn) {
-    if (S.locked) return; S.locked = true;
+    if (S.locked) return; S.locked = true; SFX.pick(i);
     var q = S.qs[S.i], kids = $("opts").children, ok = i === q.answer;
     for (var k = 0; k < kids.length; k++) kids[k].disabled = true;
     kids[q.answer].classList.add("ok");
@@ -570,7 +640,7 @@ p { margin: 0; }
     $("btnNext").scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
   $("btnNext").onclick = function () {
-    if (tts) tts.stop();
+    if (tts) tts.stop(); SFX.next();
     if (S.i === S.qs.length - 1) return finish();
     S.i++; render(); window.scrollTo(0, 0);
   };
@@ -607,7 +677,8 @@ p { margin: 0; }
     var prev = parseInt(store("qc-best") || "0", 10);
     if (S.pts > prev) store("qc-best", String(S.pts));
     showBest();
-    if (stars >= 2) { SFX.cheer(); setTimeout(function () { burst(innerWidth / 2, 160, 36); }, 500); } else SFX.soft();
+    SFX.finish(stars);
+    if (stars >= 2) setTimeout(function () { burst(innerWidth / 2, 160, 36); }, 500);
   }
   $("btnAgain").onclick = function () { if (S.last) start(S.last); else show("home"); };
   $("btnNew").onclick = function () { show("home"); };
