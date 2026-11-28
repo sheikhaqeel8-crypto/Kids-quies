@@ -17,25 +17,36 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Auto Unzip Project Archive
+      - name: Auto Unzip & Locate Project Root
         run: |
-          ZIP_FILE=$(ls *.zip 2>/dev/null | head -n 1)
-          if [ -z "$ZIP_FILE" ]; then
-            echo "No ZIP file found in root! Checking existing files..."
-          else
-            echo "Found ZIP archive: $ZIP_FILE"
-            mkdir -p extracted_app
-            unzip -o "$ZIP_FILE" -d extracted_app
-            TOP_DIR=$(find extracted_app -mindepth 1 -maxdepth 1 -type d)
-            FILE_COUNT=$(find extracted_app -mindepth 1 -maxdepth 1 | wc -l)
-            if [ "$FILE_COUNT" -eq 1 ] && [ -n "$TOP_DIR" ]; then
-              cp -rf "$TOP_DIR"/* .
+          # Find any zip file anywhere in repo (excluding .github)
+          ZIP_FILE=$(find . -maxdepth 3 -not -path '*/.*' -name "*.zip" | head -n 1)
+          if [ -n "$ZIP_FILE" ]; then
+            echo "Found ZIP: $ZIP_FILE"
+            mkdir -p /tmp/unzipped_proj
+            unzip -o "$ZIP_FILE" -d /tmp/unzipped_proj
+            # Find directory containing package.json inside unzipped folder
+            PKG_DIR=$(find /tmp/unzipped_proj -name "package.json" -not -path '*/node_modules/*' | head -n 1 | xargs dirname)
+            if [ -n "$PKG_DIR" ]; then
+              cp -rf "$PKG_DIR"/* .
+              echo "Copied project files from $PKG_DIR to repository root."
             else
-              cp -rf extracted_app/* .
+              cp -rf /tmp/unzipped_proj/* .
             fi
-            rm -rf extracted_app
-            echo "Unzipped successfully!"
+            rm -rf /tmp/unzipped_proj
           fi
+
+          # If package.json is still inside a subfolder of current repo, move it up
+          if [ ! -f "package.json" ]; then
+            SUB_PKG=$(find . -maxdepth 3 -name "package.json" -not -path '*/node_modules/*' | head -n 1)
+            if [ -n "$SUB_PKG" ]; then
+              SUB_DIR=$(dirname "$SUB_PKG")
+              cp -rf "$SUB_DIR"/* .
+              echo "Moved project from $SUB_DIR to root."
+            fi
+          fi
+
+          ls -la
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -70,7 +81,7 @@ jobs:
       - name: Add Camera & Internet Permissions
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
-          if ! grep -q "android.permission.CAMERA" "$MANIFEST"; then
+          if [ -f "$MANIFEST" ] && ! grep -q "android.permission.CAMERA" "$MANIFEST"; then
             sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.CAMERA" \/>\n    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" \/>/' "$MANIFEST"
           fi
 
@@ -85,4 +96,3 @@ jobs:
         with:
           name: Kids-Quiz-Quest-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          
