@@ -1,4 +1,4 @@
-// Worker version 3: reports which variables it sees when the Gemini key is missing.
+// Worker version 4: finds the Gemini key even if its name was mistyped or pasted in the name field.
 // Quiz Camera backend: a free Cloudflare Worker that asks Google Gemini (free tier) to write the quiz.
 // Secrets (set in the Cloudflare dashboard, never in the app):
 //   GEMINI_API_KEY  required, a free key from https://aistudio.google.com/apikey
@@ -19,10 +19,16 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
     if (req.method !== "POST") return reply({ error: "method_not_allowed" }, 405);
     if (env.APP_KEY && req.headers.get("x-app-key") !== env.APP_KEY) return reply({ error: "forbidden" }, 403);
-    // Accept the key even if its name was typed slightly differently (e.g. gemini_api_key, GOOGLE_API_KEY).
-    const keyName = ["GEMINI_API_KEY", ...Object.keys(env)].find((k) => /gemini|google/i.test(k) && typeof env[k] === "string" && env[k].trim());
-    const apiKey = keyName ? env[keyName].trim() : "";
-    if (!apiKey) return reply({ error: "server_not_configured", detail: "worker sees: " + (Object.keys(env).map((n) => (n.length > 30 ? `<${n.length}-character name>` : n)).join(", ") || "nothing") }, 500);
+    // Find the Gemini key. Normal case: a secret named GEMINI_API_KEY. Also tolerated: a differently named
+    // secret containing "gemini" or "google", and (temporary safety net) a key pasted into the NAME field by mistake.
+    const names = Object.keys(env);
+    const keyName = ["GEMINI_API_KEY", ...names].find((k) => /gemini|google/i.test(k) && typeof env[k] === "string" && env[k].trim());
+    const mistaken = names.find((k) => /^(AIza[\w-]{30,}|AQ\.[\w-]{30,})$/.test(k));
+    const apiKey = keyName ? env[keyName].trim() : mistaken || "";
+    if (!apiKey) {
+      const seen = names.map((n) => `${n.length > 30 ? `<${n.length}-char name>` : n}(${typeof env[n] === "string" ? env[n].length + " chars" : typeof env[n]})`).join(", ");
+      return reply({ error: "server_not_configured", detail: "worker sees: " + (seen || "nothing") }, 500);
+    }
 
     let b;
     try { b = await req.json(); } catch { return reply({ error: "bad_json" }, 400); }
