@@ -2,3 +2,6 @@ name = "quiz-camera-api"
 main = "worker.js"
 compatibility_date = "2025-01-01"
 # Secrets are added with: npx wrangler secret put GEMINI_API_KEY   (and optionally APP_KEY)
+
+# Keep variables set in the Cloudflare dashboard when deploying from GitHub.
+keep_vars = true

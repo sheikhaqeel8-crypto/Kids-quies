@@ -3,3 +3,6 @@
 name = "quiz-camera-api"
 main = "worker/worker.js"
 compatibility_date = "2025-01-01"
+
+# Keep variables set in the Cloudflare dashboard when deploying from GitHub.
+keep_vars = true
