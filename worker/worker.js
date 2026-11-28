@@ -1,4 +1,4 @@
-// Worker version 5: falls back to newer Gemini models when one is retired.
+// Worker version 7: skips slow or overloaded models and stays within a 60 second budget.
 // Quiz Camera backend: a free Cloudflare Worker that asks Google Gemini (free tier) to write the quiz.
 // Secrets (set in the Cloudflare dashboard, never in the app):
 //   GEMINI_API_KEY  required, a free key from https://aistudio.google.com/apikey
@@ -50,19 +50,33 @@ export default {
       'Reply with only JSON: {"title":"topic of the page","questions":[{"q":"...","options":["..","..","..",".."],"answer":0,"why":"..."}]} where answer is the 0-based index of the correct option.';
 
     // Models are retired from time to time: try the configured one first, then fall back if Google says it is gone.
-    const models = [env.GEMINI_MODEL, "gemini-3.8-flash", "gemini-flash-latest"].filter(Boolean);
-    const body = JSON.stringify({
-      contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: image } }] }],
-      generationConfig: { responseMimeType: "application/json", temperature: 0.7 },
+    // Thinking is kept minimal so a book page answers in seconds, not minutes. Each attempt has a time limit.
+    const models = [env.GEMINI_MODEL, "gemini-3.8-flash", "gemini-flash-latest", "gemini-flash-lite-latest"].filter(Boolean);
+    const t0 = Date.now();
+    const parts = [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: image } }];
+    const mkBody = (fast) => JSON.stringify({
+      contents: [{ parts }],
+      generationConfig: { responseMimeType: "application/json", temperature: 0.7, ...(fast ? { thinkingConfig: { thinkingBudget: 0 } } : {}) },
     });
     let r;
-    for (const model of models) {
-      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST",
-        headers: { "x-goog-api-key": apiKey, "content-type": "application/json" },
-        body,
-      });
-      if (r.status !== 404) break;
+    try {
+      attempts: for (const model of models) {
+        for (const fast of [true, false]) {
+          const left = 60000 - (Date.now() - t0);
+          if (left < 5000) break attempts; // out of time: report the last error
+          r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+            method: "POST",
+            headers: { "x-goog-api-key": apiKey, "content-type": "application/json" },
+            body: mkBody(fast),
+            signal: AbortSignal.timeout(Math.min(25000, left)),
+          });
+          if (r.status === 404 || r.status >= 500) continue attempts; // model retired or overloaded: next model
+          if (r.status !== 400) break attempts; // success or a real error
+          // 400: this model may not accept the thinking setting, retry without it
+        }
+      }
+    } catch {
+      return reply({ error: "upstream_timeout", detail: "gemini did not answer in time" }, 504);
     }
     if (r.status === 429) return reply({ error: "rate_limited" }, 429);
     if (!r.ok) {

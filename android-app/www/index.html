@@ -307,7 +307,7 @@ p { margin: 0; }
       pgX: "The Sun is at the centre of our solar system. Eight planets travel around it. Mercury is closest to the Sun and Neptune is the farthest. Earth is the only planet where life is found. Mars is called the Red Planet.",
       demoBtn: "Play the demo quiz",
       noAI: "The question maker is not available in this view. Try the demo quiz below.",
-      steps: ["Reading the page…", "Finding the key facts…", "Making fun questions…", "Almost ready!"],
+      steps: ["Reading the page…", "Finding the key facts…", "Making fun questions…", "Still working, please wait…"],
       wait: "This can take a few seconds.", back: "Stop and go back", say: "Listen",
       q: function (i, n) { return "Question " + i + " of " + n; }, streak: function (n) { return "Streak " + n; },
       next: "Next question", see: "See results",
@@ -319,7 +319,7 @@ p { margin: 0; }
       letters: ["A", "B", "C", "D"], myPage: "Your page",
       eNoText: "I could not find readable text in this photo. Hold the page flat, use good light and try again.",
       eNo: "Permission to make questions was not given. Allow it and try again.", eRate: "Too many tries in a short time. Please wait a little and try again.",
-      eImg: "This photo could not be opened. Choose a different photo.", eJson: "The questions did not come out right. Please try once more.", eGen: "Something went wrong. Please try once more.",
+      eImg: "This photo could not be opened. Choose a different photo.", eJson: "The questions did not come out right. Please try once more.", eGen: "Something went wrong. Please try once more.", eSlow: "This is taking too long. Check your internet and try again.",
       sndOn: "Sound on", sndOff: "Sound off", langName: "English", level: "Class ", diffs: { easy: "easy", medium: "medium", hard: "hard" }
     },
     ur: {
@@ -330,7 +330,7 @@ p { margin: 0; }
       pgX: "سورج ہمارے نظامِ شمسی کا مرکز ہے۔ اس کے گرد آٹھ سیارے گھومتے ہیں۔ عطارد سورج کے سب سے قریب اور نیپچون سب سے دور ہے۔ زمین واحد سیارہ ہے جہاں زندگی ملتی ہے۔ مریخ کو سرخ سیارہ کہتے ہیں۔",
       demoBtn: "ڈیمو کوئز کھیلو",
       noAI: "سوال بنانے والا حصہ اس ویو میں چالو نہیں ہے۔ نیچے ڈیمو کوئز چلا کر دیکھیں۔",
-      steps: ["صفحہ پڑھ رہا ہوں…", "اہم باتیں ڈھونڈ رہا ہوں…", "مزے دار سوال بنا رہا ہوں…", "بس تیار ہے!"],
+      steps: ["صفحہ پڑھ رہا ہوں…", "اہم باتیں ڈھونڈ رہا ہوں…", "مزے دار سوال بنا رہا ہوں…", "ابھی کام جاری ہے، ذرا انتظار کریں…"],
       wait: "اس میں کچھ سیکنڈ لگ سکتے ہیں۔", back: "رکو، واپس جاؤ", say: "سنو",
       q: function (i, n) { return "سوال " + i + " / " + n; }, streak: function (n) { return "مسلسل " + n; },
       next: "اگلا سوال", see: "نتیجہ دیکھو",
@@ -342,7 +342,7 @@ p { margin: 0; }
       letters: ["ا", "ب", "پ", "ت"], myPage: "آپ کا صفحہ",
       eNoText: "اس تصویر میں پڑھنے کے قابل متن نہیں ملا۔ صفحہ سیدھا رکھ کر، روشنی میں دوبارہ تصویر لیں۔",
       eNo: "سوال بنانے کی اجازت نہیں ملی۔ اجازت دے کر دوبارہ کوشش کریں۔", eRate: "تھوڑی دیر میں بہت زیادہ کوششیں ہو گئیں۔ کچھ دیر بعد پھر کریں۔",
-      eImg: "یہ تصویر کھل نہیں سکی۔ کوئی اور تصویر چنیں۔", eJson: "سوال ٹھیک سے نہیں بن پائے۔ ایک بار پھر کوشش کریں۔", eGen: "کچھ گڑبڑ ہو گئی۔ ایک بار پھر کوشش کریں۔",
+      eImg: "یہ تصویر کھل نہیں سکی۔ کوئی اور تصویر چنیں۔", eJson: "سوال ٹھیک سے نہیں بن پائے۔ ایک بار پھر کوشش کریں۔", eGen: "کچھ گڑبڑ ہو گئی۔ ایک بار پھر کوشش کریں۔", eSlow: "بہت دیر لگ رہی ہے۔ انٹرنیٹ دیکھیں اور دوبارہ کوشش کریں۔",
       sndOn: "آواز چالو", sndOff: "آواز بند", langName: "Urdu (اردو, written in Urdu script)", level: "Class ", diffs: { easy: "easy", medium: "medium", hard: "hard" }
     }
   };
@@ -571,14 +571,22 @@ p { margin: 0; }
   async function callApi(file, signal) {
     var image;
     try { image = await toJpegBase64(file); } catch (e) { throw { code: "image_rejected" }; }
-    var res;
+    var res, ac = new AbortController(), slow = false;
+    var timer = setTimeout(function () { slow = true; ac.abort(); }, 75000);
+    if (signal) signal.addEventListener("abort", function () { ac.abort(); });
     try {
       res = await fetch(QC.apiUrl, {
-        method: "POST", signal: signal,
+        method: "POST", signal: ac.signal,
         headers: { "Content-Type": "application/json", "x-app-key": QC.appKey || "" },
         body: JSON.stringify({ image: image, language: lang, count: prefs.n, level: prefs.level, difficulty: prefs.diff })
       });
-    } catch (e) { throw { code: signal && signal.aborted ? "cancelled" : "upstream_error", detail: "network: " + (e && e.message) }; }
+    } catch (e) {
+      clearTimeout(timer);
+      if (signal && signal.aborted) throw { code: "cancelled" };
+      if (slow) throw { code: "timeout" };
+      throw { code: "upstream_error", detail: "network: " + (e && e.message) };
+    }
+    clearTimeout(timer);
     if (res.status === 429) throw { code: "rate_limited" };
     if (res.status === 400 || res.status === 413) throw { code: "image_rejected" };
     if (!res.ok) { var eb = {}; try { eb = await res.json(); } catch (e) {} throw { code: "upstream_error", detail: res.status + " " + (eb.error || "") + (eb.detail ? " " + eb.detail : "") }; }
@@ -606,7 +614,7 @@ p { margin: 0; }
       stopSteps(); start({ title: (data && data.title) || L.myPage, questions: qs });
     } catch (e) {
       if (e && e.code === "cancelled") return;
-      var m = { not_granted: L.eNo, rate_limited: L.eRate, image_rejected: L.eImg, invalid_json: L.eJson };
+      var m = { not_granted: L.eNo, rate_limited: L.eRate, image_rejected: L.eImg, invalid_json: L.eJson, timeout: L.eSlow };
       fail((m[e && e.code] || L.eGen) + (e && e.detail ? " [" + e.detail + "]" : ""));
     }
   }
